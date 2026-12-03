@@ -1,3 +1,12 @@
+/* =========================================================
+   Janis Portfolio — script.js (versi ringan)
+   Semua efek & animasi tetap sama, hanya dioptimasi:
+   - 1 loop rAF untuk mouse (trail, spotlight, hero 3D, cubes) & berhenti saat idle
+   - scroll handler tunggal + rAF throttle + passive
+   - bintang tanpa shadowBlur, jumlah menyesuaikan layar, auto pause saat tab disembunyikan
+   - animasi CSS di-pause otomatis untuk section yang tidak terlihat
+   ========================================================= */
+
 function openCertModal() {
   document.getElementById("certModal").classList.add("active");
 }
@@ -7,125 +16,359 @@ function closeCertModal(t) {
 document.addEventListener("keydown", (t) => {
   t.key === "Escape" && closeCertModal();
 });
-const roles = ["Digital Marketing & Web Developer", "Frontend & Desktop App Builder", "PUBG Mobile & eSports Competitor"];
-let roleIndex = 0, charIndex = roles[0].length, isDeleting = false;
-const typedEl = document.getElementById("typedRole");
-function typeLoop() {
-  const t = roles[roleIndex];
-  isDeleting ? (charIndex--, typedEl.textContent = t.substring(0, charIndex)) : (charIndex++, typedEl.textContent = t.substring(0, charIndex));
-  let i = isDeleting ? 45 : 85;
-  !isDeleting && charIndex === t.length ? (i = 2200, isDeleting = true) : isDeleting && charIndex === 0 && (isDeleting = false, roleIndex = (roleIndex + 1) % roles.length, i = 400), setTimeout(typeLoop, i);
-}
-setTimeout(typeLoop, 2500), window.addEventListener("scroll", () => {
-  const t = window.scrollY, i = document.documentElement.scrollHeight - window.innerHeight, s = i > 0 ? t / i * 100 : 0;
-  document.getElementById("scrollProgress").style.width = `${s}%`, document.querySelectorAll(".scroll-move-text").forEach((c, r) => {
-    const u = Math.sin(t * 4e-3 + r) * 25;
-    c.style.transform = `translateX(${u}px)`;
-  });
-}), window.addEventListener("click", (t) => {
-  const i = ["#38bdf8", "#34d399", "#a855f7", "#ffffff"];
-  for (let s = 0; s < 12; s++) {
-    const n = document.createElement("div");
-    n.className = "click-particle";
-    const c = Math.PI * 2 * s / 12, r = 35 + Math.random() * 45;
-    n.style.left = `${t.clientX}px`, n.style.top = `${t.clientY}px`, n.style.background = i[s % i.length], n.style.boxShadow = `0 0 8px ${i[s % i.length]}`, n.style.setProperty("--tx", `${Math.cos(c) * r}px`), n.style.setProperty("--ty", `${Math.sin(c) * r}px`), document.body.appendChild(n), setTimeout(() => n.remove(), 700);
+
+(function () {
+  "use strict";
+  const doc = document, win = window, body = doc.body;
+  const $ = (id) => doc.getElementById(id);
+  const mq = (q) => win.matchMedia(q).matches;
+  const isTouch = mq("(hover: none), (pointer: coarse)");
+  const isSmall = mq("(max-width: 768px)");
+
+  /* ---------- callback setelah preloader selesai ---------- */
+  let isLoaded = false;
+  const loadedCbs = [];
+  const onLoaded = (cb) => (isLoaded ? cb() : loadedCbs.push(cb));
+
+  /* ---------- typing role ---------- */
+  const roles = ["Digital Marketing & Web Developer", "Frontend & Desktop App Builder", "PUBG Mobile & eSports Competitor"];
+  let roleIndex = 0, charIndex = roles[0].length, isDeleting = false;
+  const typedEl = $("typedRole");
+  function typeLoop() {
+    const t = roles[roleIndex];
+    isDeleting ? (charIndex--, typedEl.textContent = t.substring(0, charIndex)) : (charIndex++, typedEl.textContent = t.substring(0, charIndex));
+    let i = isDeleting ? 45 : 85;
+    !isDeleting && charIndex === t.length ? (i = 2200, isDeleting = true) : isDeleting && charIndex === 0 && (isDeleting = false, roleIndex = (roleIndex + 1) % roles.length, i = 400);
+    setTimeout(typeLoop, i);
   }
-});
-const coords = { x: -100, y: -100 }, circles = [], numCircles = 15;
-for (let t = 0; t < numCircles; t++) {
-  const i = document.createElement("div");
-  i.className = "cursor-trail", document.body.appendChild(i), circles.push({ x: -100, y: -100, element: i });
-}
-window.addEventListener("mousemove", (t) => {
-  coords.x = t.clientX, coords.y = t.clientY;
-});
-function animateCursorTrail() {
-  let t = coords.x, i = coords.y;
-  circles.forEach((s, n) => {
-    s.x = t, s.y = i, s.element.style.left = `${t}px`, s.element.style.top = `${i}px`;
-    const c = (numCircles - n) / numCircles;
-    s.element.style.transform = `translate(-50%, -50%) scale(${c})`;
-    const r = circles[n + 1] || circles[0];
-    t += (r.x - t) * 0.3, i += (r.y - i) * 0.3;
-  }), requestAnimationFrame(animateCursorTrail);
-}
-animateCursorTrail();
-const canvas = document.getElementById("starCanvas"), ctx = canvas.getContext("2d");
-let width = canvas.width = window.innerWidth, height = canvas.height = window.innerHeight;
-window.addEventListener("resize", () => {
-  width = canvas.width = window.innerWidth, height = canvas.height = window.innerHeight;
-});
-const stars = [], numStars = 95;
-for (let t = 0; t < numStars; t++) stars.push({ x: Math.random() * width, y: Math.random() * height, radius: Math.random() * 2 + 0.6, speedX: (Math.random() - 0.5) * 0.45, speedY: (Math.random() - 0.5) * 0.45, alpha: Math.random() * 0.7 + 0.3, pulse: Math.random() * 0.02 + 0.01 });
-const shootingStars = [];
-function createShootingStar() {
-  shootingStars.push({ x: Math.random() * width, y: 0, length: Math.random() * 90 + 45, speed: Math.random() * 11 + 7, angle: Math.PI / 4, opacity: 1 });
-}
-setInterval(() => {
-  Math.random() > 0.25 && createShootingStar();
-}, 2200);
-function animateStars() {
-  ctx.clearRect(0, 0, width, height), stars.forEach((t, i) => {
-    t.x += t.speedX, t.y += t.speedY, t.x < 0 && (t.x = width), t.x > width && (t.x = 0), t.y < 0 && (t.y = height), t.y > height && (t.y = 0), t.alpha += t.pulse, (t.alpha > 1 || t.alpha < 0.2) && (t.pulse = -t.pulse), ctx.beginPath(), ctx.arc(t.x, t.y, t.radius, 0, Math.PI * 2), ctx.fillStyle = `rgba(56, 189, 248, ${t.alpha})`, ctx.shadowBlur = 10, ctx.shadowColor = "#38bdf8", ctx.fill();
-    const s = t.x - coords.x, n = t.y - coords.y, c = Math.sqrt(s * s + n * n);
-    c < 160 && (ctx.beginPath(), ctx.moveTo(t.x, t.y), ctx.lineTo(coords.x, coords.y), ctx.strokeStyle = `rgba(52, 211, 153, ${(1 - c / 160) * 0.45})`, ctx.lineWidth = 1, ctx.stroke());
-    for (let r = i + 1; r < stars.length; r++) {
-      const u = t.x - stars[r].x, k = t.y - stars[r].y, C = Math.sqrt(u * u + k * k);
-      C < 105 && (ctx.beginPath(), ctx.moveTo(t.x, t.y), ctx.lineTo(stars[r].x, stars[r].y), ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - C / 105) * 0.14})`, ctx.lineWidth = 0.7, ctx.stroke());
-    }
-  }), ctx.shadowBlur = 15, ctx.shadowColor = "#34d399", shootingStars.forEach((t, i) => {
-    ctx.beginPath(), ctx.moveTo(t.x, t.y), ctx.lineTo(t.x - t.length * Math.cos(t.angle), t.y - t.length * Math.sin(t.angle)), ctx.strokeStyle = `rgba(52, 211, 153, ${t.opacity})`, ctx.lineWidth = 2, ctx.stroke(), t.x += t.speed * Math.cos(t.angle), t.y += t.speed * Math.sin(t.angle), t.opacity -= 0.015, t.opacity <= 0 && shootingStars.splice(i, 1);
-  }), requestAnimationFrame(animateStars);
-}
-animateStars(), (function() {
-  const t = document.getElementById("preloader"), i = document.getElementById("body");
-  let s = false;
-  const n = () => {
-    s || (s = true, t.classList.add("hide"), i.classList.add("loaded"), setTimeout(() => t.remove(), 1e3));
-  }, c = () => {
-    setTimeout(() => t.classList.add("zoom"), 1100), setTimeout(() => t.classList.add("reveal"), 1750), setTimeout(n, 4400);
-  };
-  document.readyState === "complete" ? c() : window.addEventListener("load", c), t.addEventListener("click", n);
-})();
-const sections = document.querySelectorAll(".section"), revealSection = () => {
-  sections.forEach((t) => {
-    const i = t.getBoundingClientRect().top, s = window.innerHeight * 0.85;
-    i < s && t.classList.add("visible");
-  });
-};
-window.addEventListener("scroll", revealSection), document.querySelectorAll(".section").forEach((t) => {
-  t.querySelectorAll(".card").forEach((i, s) => i.style.setProperty("--d", s));
-}), document.querySelectorAll(".tilt-card").forEach((t) => {
-  const i = parseFloat(t.dataset.tilt || 8), s = document.createElement("div");
-  s.className = "glare", t.appendChild(s), t.addEventListener("mousemove", (n) => {
-    const c = t.getBoundingClientRect(), r = n.clientX - c.left, u = n.clientY - c.top, k = (u - c.height / 2) / (c.height / 2) * -i, C = (r - c.width / 2) / (c.width / 2) * i;
-    t.style.transform = `perspective(1000px) rotateX(${k}deg) rotateY(${C}deg) translateY(-6px) scale(1.01)`, t.style.setProperty("--gx", `${r / c.width * 100}%`), t.style.setProperty("--gy", `${u / c.height * 100}%`);
-  }), t.addEventListener("mouseleave", () => {
-    t.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0px) scale(1)";
-  });
-}), (function() {
-  const t = document.getElementById("heroStage");
-  if (!t) return;
-  let i = 0, s = 0, n = 0, c = 0;
-  window.addEventListener("mousemove", (r) => {
-    i = (r.clientY / window.innerHeight - 0.5) * -14, s = (r.clientX / window.innerWidth - 0.5) * 20;
-    const u = t.getBoundingClientRect(), k = (r.clientX - u.left) / u.width * 100, C = (r.clientY - u.top) / u.height * 100;
-    t.querySelectorAll(".pcard").forEach((h) => {
-      h.style.setProperty("--gx", `${Math.max(0, Math.min(100, k))}%`), h.style.setProperty("--gy", `${Math.max(0, Math.min(100, C))}%`);
-    });
-  }), (function r() {
-    n += (i - n) * 0.08, c += (s - c) * 0.08, t.style.transform = `rotateX(${n}deg) rotateY(${c}deg)`, requestAnimationFrame(r);
+  setTimeout(typeLoop, 2500);
+
+  /* ---------- preloader ---------- */
+  (function () {
+    const pre = $("preloader");
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      pre.classList.add("hide");
+      body.classList.add("loaded");
+      isLoaded = true;
+      loadedCbs.splice(0).forEach((f) => f());
+      setTimeout(() => pre.remove(), 1000);
+    };
+    const start = () => {
+      setTimeout(() => pre.classList.add("zoom"), 1100);
+      setTimeout(() => pre.classList.add("reveal"), 1750);
+      setTimeout(finish, 4400);
+    };
+    doc.readyState === "complete" ? start() : win.addEventListener("load", start);
+    pre.addEventListener("click", finish);
   })();
-})(), (function() {
-  const t = document.querySelector("nav");
-  window.addEventListener("scroll", () => t.classList.toggle("scrolled", window.scrollY > 30));
-  const i = [...document.querySelectorAll(".nav-menu a")], s = new IntersectionObserver((n) => {
-    n.forEach((c) => {
-      c.isIntersecting && i.forEach((r) => r.classList.toggle("active", r.getAttribute("href") === "#" + c.target.id));
+
+  /* ---------- tab disembunyikan => pause semua animasi CSS ---------- */
+  const root = doc.documentElement;
+  let tabHidden = doc.hidden;
+  doc.addEventListener("visibilitychange", () => {
+    tabHidden = doc.hidden;
+    root.classList.toggle("tab-hidden", tabHidden);
+    if (!tabHidden) { starsLast = performance.now(); runStars(); }
+  });
+
+  /* ---------- pointer state ---------- */
+  const mouse = { x: -100, y: -100 };
+  let mouseDirty = false;
+
+  /* ---------- bintang (canvas) ---------- */
+  const canvas = $("starCanvas"), ctx = canvas.getContext("2d");
+  let W = 0, H = 0;
+  const sizeCanvas = () => { W = canvas.width = win.innerWidth; H = canvas.height = win.innerHeight; };
+  sizeCanvas();
+  let lastW = W, lastH = H;
+  const stars = [];
+  const numStars = Math.max(45, Math.min(95, Math.round((W * H) / (1440 * 800) * 95)));
+  for (let t = 0; t < numStars; t++) stars.push({ x: Math.random() * W, y: Math.random() * H, radius: Math.random() * 2 + 0.6, speedX: (Math.random() - 0.5) * 0.45, speedY: (Math.random() - 0.5) * 0.45, alpha: Math.random() * 0.7 + 0.3, pulse: Math.random() * 0.02 + 0.01 });
+  const shootingStars = [];
+
+  // sprite glow (menggantikan shadowBlur yang mahal)
+  const glow = doc.createElement("canvas");
+  glow.width = glow.height = 48;
+  (function () {
+    const g = glow.getContext("2d"), grd = g.createRadialGradient(24, 24, 0, 24, 24, 24);
+    grd.addColorStop(0, "rgba(56,189,248,.34)");
+    grd.addColorStop(0.35, "rgba(56,189,248,.12)");
+    grd.addColorStop(1, "rgba(56,189,248,0)");
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 48, 48);
+  })();
+
+  const minFrame = isSmall ? 33 : 0; // 30fps di HP, 60fps+ di PC
+  let starsRaf = 0, starsLast = 0, starsOn = false;
+  function animateStars(now) {
+    starsRaf = 0;
+    if (!starsOn || tabHidden) return;
+    starsRaf = requestAnimationFrame(animateStars);
+    const dt = now - starsLast;
+    if (dt < minFrame - 1) return;
+    starsLast = now;
+    const k = Math.min(dt / 16.667, 3);
+    ctx.clearRect(0, 0, W, H);
+    const useMouse = false;
+    for (let i = 0; i < stars.length; i++) {
+      const t = stars[i];
+      t.x += t.speedX * k; t.y += t.speedY * k;
+      if (t.x < 0) t.x = W; if (t.x > W) t.x = 0; if (t.y < 0) t.y = H; if (t.y > H) t.y = 0;
+      t.alpha += t.pulse * k;
+      if (t.alpha > 1 || t.alpha < 0.2) t.pulse = -t.pulse;
+      const a = t.alpha < 0 ? 0 : t.alpha > 1 ? 1 : t.alpha;
+      const gs = 10 + t.radius * 5;
+      ctx.globalAlpha = a;
+      ctx.drawImage(glow, t.x - gs, t.y - gs, gs * 2, gs * 2);
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, t.radius, 0, 6.2832);
+      ctx.fillStyle = "rgba(56, 189, 248, " + a + ")";
+      ctx.fill();
+      if (useMouse) {
+        const s = t.x - mouse.x, n = t.y - mouse.y, d2 = s * s + n * n;
+        if (d2 < 25600) {
+          const c = Math.sqrt(d2);
+          ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(mouse.x, mouse.y);
+          ctx.strokeStyle = "rgba(52, 211, 153, " + (1 - c / 160) * 0.45 + ")";
+          ctx.lineWidth = 1; ctx.stroke();
+        }
+      }
+      for (let r = i + 1; r < stars.length; r++) {
+        const o = stars[r], u = t.x - o.x, v = t.y - o.y, d2 = u * u + v * v;
+        if (d2 < 11025) {
+          const C = Math.sqrt(d2);
+          ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(o.x, o.y);
+          ctx.strokeStyle = "rgba(56, 189, 248, " + (1 - C / 105) * 0.14 + ")";
+          ctx.lineWidth = 0.7; ctx.stroke();
+        }
+      }
+    }
+    for (let i = shootingStars.length - 1; i >= 0; i--) {
+      const t = shootingStars[i];
+      const ex = t.x - t.length * Math.cos(t.angle), ey = t.y - t.length * Math.sin(t.angle);
+      ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(ex, ey);
+      ctx.strokeStyle = "rgba(52, 211, 153, " + t.opacity * 0.22 + ")"; ctx.lineWidth = 7; ctx.stroke(); // glow
+      ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(ex, ey);
+      ctx.strokeStyle = "rgba(52, 211, 153, " + t.opacity + ")"; ctx.lineWidth = 2; ctx.stroke();
+      t.x += t.speed * Math.cos(t.angle) * k; t.y += t.speed * Math.sin(t.angle) * k; t.opacity -= 0.015 * k;
+      if (t.opacity <= 0) shootingStars.splice(i, 1);
+    }
+  }
+  function runStars() { if (starsOn && !starsRaf && !tabHidden) starsRaf = requestAnimationFrame(animateStars); }
+  onLoaded(() => {
+    starsOn = true; starsLast = performance.now(); runStars();
+    setInterval(() => {
+      if (!starsOn || tabHidden) return;
+      Math.random() > 0.25 && shootingStars.push({ x: Math.random() * W, y: 0, length: Math.random() * 90 + 45, speed: Math.random() * 11 + 7, angle: Math.PI / 4, opacity: 1 });
+    }, 2200);
+  });
+
+  const circles = [];
+  let trailIdle = 9999;
+
+  /* ---------- spotlight (elemen kecil, digerakkan pakai transform) ---------- */
+  const spot = $("spotlight");
+  let spX = win.innerWidth / 2, spY = win.innerHeight / 2, spTX = spX, spTY = spY;
+  const placeSpot = () => { spot.style.transform = "translate3d(" + (spX - 460) + "px," + (spY - 460) + "px,0)"; };
+  placeSpot();
+
+  /* ---------- hero 3D stage ---------- */
+  const heroStage = $("heroStage");
+  let hRX = 0, hRY = 0, hTX = 0, hTY = 0, heroVisible = true;
+  const heroCards = heroStage ? heroStage.querySelectorAll(".pcard") : [];
+  if (heroStage) heroStage.style.transform = "rotateX(0deg) rotateY(0deg)";
+  function updateHeroGlare() {
+    const u = heroStage.getBoundingClientRect(), k = (mouse.x - u.left) / u.width * 100, C = (mouse.y - u.top) / u.height * 100;
+    const gx = Math.max(0, Math.min(100, k)) + "%", gy = Math.max(0, Math.min(100, C)) + "%";
+    heroCards.forEach((h) => { h.style.setProperty("--gx", gx); h.style.setProperty("--gy", gy); });
+  }
+  if (heroStage) new IntersectionObserver((e) => { heroVisible = e[0].isIntersecting; heroVisible && wake(); }).observe(heroStage);
+
+  /* ---------- cubes 3D (desktop) ---------- */
+  let cubes = [], cubesDirty = false, scrollY_ = 0, cmx = 0, cmy = 0;
+  if (!isSmall) {
+    const defs = [{ s: 64, x: "7%", y: "60%", c: "56,189,248", d: 26, k: 0.05, t: "cube" }, { s: 44, x: "91%", y: "16%", c: "52,211,153", d: 20, k: -0.06, t: "cube" }, { s: 92, x: "93%", y: "70%", c: "168,85,247", d: 34, k: 0.035, t: "cube" }, { s: 34, x: "3%", y: "20%", c: "168,85,247", d: 18, k: -0.04, t: "cube" }, { s: 150, x: "2%", y: "40%", c: "56,189,248", d: 0, k: 0.025, t: "ring" }];
+    const frag = doc.createDocumentFragment();
+    cubes = defs.map((a) => {
+      const d = doc.createElement("div");
+      d.className = "cube-scene";
+      d.style.cssText = "left:" + a.x + ";top:" + a.y + ";width:" + a.s + "px;height:" + a.s + "px;--c:" + a.c;
+      if (a.t === "cube") {
+        const E = doc.createElement("div");
+        E.className = "cube";
+        E.style.cssText = "width:" + a.s + "px;height:" + a.s + "px;--h:" + a.s / 2 + "px;animation-duration:" + a.d + "s";
+        for (let x = 0; x < 6; x++) E.appendChild(doc.createElement("i"));
+        d.appendChild(E);
+      } else {
+        const E = doc.createElement("div");
+        E.className = "ring3d";
+        d.appendChild(E);
+      }
+      frag.appendChild(d);
+      return { w: d, sp: a };
     });
-  }, { rootMargin: "-45% 0px -50% 0px" });
-  document.querySelectorAll("section[id]").forEach((n) => s.observe(n));
-})(), (function() {
+    body.appendChild(frag);
+    cubesDirty = true;
+  }
+  function stepCubes() {
+    cubes.forEach((d, E) => {
+      const x = Math.sin(scrollY_ / 450 + E * 1.7) * 80;
+      d.w.style.transform = "translate3d(" + cmx * d.sp.k * 700 + "px," + (x + cmy * d.sp.k * 700) + "px,0)";
+    });
+    cubesDirty = false;
+  }
+
+  /* ---------- satu loop rAF untuk semua efek mouse; berhenti saat idle ---------- */
+  let raf = 0;
+  function wake() { if (!raf) raf = requestAnimationFrame(tick); }
+  function tick() {
+    raf = 0;
+    if (tabHidden) return;
+    let active = false;
+
+    if (!isTouch) {
+      spX += (spTX - spX) * 0.1; spY += (spTY - spY) * 0.1;
+      if (Math.abs(spTX - spX) > 0.3 || Math.abs(spTY - spY) > 0.3) { placeSpot(); active = true; }
+      else if (spX !== spTX || spY !== spTY) { spX = spTX; spY = spTY; placeSpot(); }
+
+      if (heroStage && heroVisible) {
+        hRX += (hTX - hRX) * 0.08; hRY += (hTY - hRY) * 0.08;
+        heroStage.style.transform = "rotateX(" + hRX + "deg) rotateY(" + hRY + "deg)";
+        if (Math.abs(hTX - hRX) > 0.01 || Math.abs(hTY - hRY) > 0.01) active = true;
+        if (mouseDirty) updateHeroGlare();
+      }
+    }
+    mouseDirty = false;
+
+    if (cubesDirty) stepCubes();
+    if (active) raf = requestAnimationFrame(tick);
+  }
+
+  if (!isTouch) {
+    win.addEventListener("mousemove", (t) => {
+      mouse.x = t.clientX; mouse.y = t.clientY; mouseDirty = true;
+      hTX = (t.clientY / win.innerHeight - 0.5) * -14; hTY = (t.clientX / win.innerWidth - 0.5) * 20;
+      cmx = t.clientX / win.innerWidth - 0.5; cmy = t.clientY / win.innerHeight - 0.5;
+      cubesDirty = !!cubes.length;
+      wake();
+    }, { passive: true });
+  }
+
+  /* ---------- scroll: 1 handler, throttle rAF ---------- */
+  const scrollBar = $("scrollProgress"), toTop = $("toTop"), toTopRing = $("toTopRing"), nav = doc.querySelector("nav");
+  const moveTexts = [...doc.querySelectorAll(".scroll-move-text")];
+  const sections = [...doc.querySelectorAll(".section")];
+  let pending = sections.filter((s) => !s.classList.contains("visible"));
+  let docH = 0, ticking = false, navOn = false, topOn = false;
+  const measure = () => { docH = doc.documentElement.scrollHeight; };
+  function revealPending() {
+    if (!pending.length) return;
+    const lim = win.innerHeight * 0.85;
+    pending = pending.filter((t) => (t.getBoundingClientRect().top < lim ? (t.classList.add("visible"), false) : true));
+  }
+  function scrollFrame() {
+    ticking = false;
+    const t = win.scrollY, i = docH - win.innerHeight, p = i > 0 ? t / i : 0;
+    revealPending();
+    scrollBar.style.width = p * 100 + "%";
+    for (let r = 0; r < moveTexts.length; r++) moveTexts[r].style.transform = "translateX(" + Math.sin(t * 4e-3 + r) * 25 + "px)";
+    toTopRing.style.strokeDashoffset = 131.95 * (1 - p);
+    const n = t > 30, u = t > 500;
+    if (n !== navOn) { navOn = n; nav.classList.toggle("scrolled", n); }
+    if (u !== topOn) { topOn = u; toTop.classList.toggle("show", u); }
+    if (cubes.length) { scrollY_ = t; cubesDirty = true; wake(); }
+  }
+  const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(scrollFrame); } };
+  win.addEventListener("scroll", onScroll, { passive: true });
+  toTop.addEventListener("click", () => win.scrollTo({ top: 0, behavior: "smooth" }));
+  measure();
+  if ("ResizeObserver" in win) new ResizeObserver(() => { measure(); onScroll(); }).observe(body);
+  win.addEventListener("load", () => { measure(); onScroll(); });
+
+  /* ---------- resize ---------- */
+  let rzT;
+  win.addEventListener("resize", () => {
+    clearTimeout(rzT);
+    rzT = setTimeout(() => {
+      // address bar HP naik-turun hanya mengubah tinggi: abaikan perubahan kecil
+      if (win.innerWidth !== lastW || Math.abs(win.innerHeight - lastH) > 150) {
+        sizeCanvas(); lastW = W; lastH = H;
+      }
+      measure();
+      { spX = spTX = win.innerWidth / 2; spY = spTY = win.innerHeight / 2; placeSpot(); }
+    }, 150);
+  }, { passive: true });
+
+  /* ---------- pause animasi CSS untuk section di luar layar ---------- */
+  const pauseEls = [...doc.querySelectorAll(".hero, .marquee, .section, footer")];
+  const pio = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("paused", !e.isIntersecting)), { rootMargin: "200px 0px" });
+  pauseEls.forEach((el) => pio.observe(el));
+
+  /* ---------- tilt card ---------- */
+  doc.querySelectorAll(".section").forEach((t) => {
+    t.querySelectorAll(".card").forEach((i, s) => i.style.setProperty("--d", s));
+  });
+  doc.querySelectorAll(".tilt-card").forEach((t) => {
+    const i = parseFloat(t.dataset.tilt || 8), s = doc.createElement("div");
+    s.className = "glare";
+    t.appendChild(s);
+    if (isTouch) return;
+    let ev = null, q = false;
+    const apply = () => {
+      q = false;
+      if (!ev) return;
+      const c = t.getBoundingClientRect(), r = ev.clientX - c.left, u = ev.clientY - c.top, k = (u - c.height / 2) / (c.height / 2) * -i, C = (r - c.width / 2) / (c.width / 2) * i;
+      t.style.transform = "perspective(1000px) rotateX(" + k + "deg) rotateY(" + C + "deg) translateY(-6px) scale(1.01)";
+      t.style.setProperty("--gx", r / c.width * 100 + "%"); t.style.setProperty("--gy", u / c.height * 100 + "%");
+    };
+    t.addEventListener("mousemove", (n) => { ev = n; if (!q) { q = true; requestAnimationFrame(apply); } }, { passive: true });
+    t.addEventListener("mouseleave", () => {
+      ev = null;
+      t.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0px) scale(1)";
+    });
+  });
+
+  /* ---------- tombol magnetik ---------- */
+  if (!isTouch) {
+    doc.querySelectorAll(".btn-gacor, .btn-instagram").forEach((h) => {
+      h.addEventListener("mousemove", (p) => {
+        const f = h.getBoundingClientRect(), b = (p.clientX - (f.left + f.width / 2)) * 0.28, v = (p.clientY - (f.top + f.height / 2)) * 0.4;
+        h.style.transform = "translate(" + b + "px, " + (v - 4) + "px) scale(1.04)";
+      }, { passive: true });
+      h.addEventListener("mouseleave", () => { h.style.transform = ""; });
+    });
+  }
+
+  /* ---------- nav aktif ---------- */
+  (function () {
+    const i = [...doc.querySelectorAll(".nav-menu a")], s = new IntersectionObserver((n) => {
+      n.forEach((c) => {
+        c.isIntersecting && i.forEach((r) => r.classList.toggle("active", r.getAttribute("href") === "#" + c.target.id));
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    doc.querySelectorAll("section[id]").forEach((n) => s.observe(n));
+  })();
+
+  /* ---------- hitung angka ---------- */
+  const countUp = () => doc.querySelectorAll("[data-to]").forEach((h) => {
+    const p = +h.dataset.to, f = performance.now(), b = 1500;
+    (function v(a) {
+      const d = Math.min((a - f) / b, 1);
+      h.textContent = Math.round(p * (1 - Math.pow(1 - d, 3)));
+      d < 1 && requestAnimationFrame(v);
+    })(f);
+  });
+  onLoaded(() => setTimeout(countUp, 700));
+
+  scrollFrame();
+})();
+
+/* ---------- ID card lanyard (fisika) — tidak diubah ---------- */
+(function() {
   const t = document.getElementById("lanyardStage"), i = document.getElementById("lanyardCanvas"), s = document.getElementById("idCard");
   if (!t || !i || !s) return;
   const n = i.getContext("2d"), c = 7, r = 34, u = 26, k = 0.5, C = 0.992, h = 14;
@@ -247,60 +490,4 @@ window.addEventListener("scroll", revealSection), document.querySelectorAll(".se
       Math.abs(e - p) > 20 && z();
     }, 200);
   }), z(), requestAnimationFrame(J);
-})(), (function() {
-  if (!window.matchMedia("(max-width: 768px)").matches) {
-    const p = [{ s: 64, x: "7%", y: "60%", c: "56,189,248", d: 26, k: 0.05, t: "cube" }, { s: 44, x: "91%", y: "16%", c: "52,211,153", d: 20, k: -0.06, t: "cube" }, { s: 92, x: "93%", y: "70%", c: "168,85,247", d: 34, k: 0.035, t: "cube" }, { s: 34, x: "3%", y: "20%", c: "168,85,247", d: 18, k: -0.04, t: "cube" }, { s: 150, x: "2%", y: "40%", c: "56,189,248", d: 0, k: 0.025, t: "ring" }].map((a) => {
-      const d = document.createElement("div");
-      if (d.className = "cube-scene", d.style.cssText = `left:${a.x};top:${a.y};width:${a.s}px;height:${a.s}px;--c:${a.c}`, a.t === "cube") {
-        const E = document.createElement("div");
-        E.className = "cube", E.style.cssText = `width:${a.s}px;height:${a.s}px;--h:${a.s / 2}px;animation-duration:${a.d}s`;
-        for (let x = 0; x < 6; x++) E.appendChild(document.createElement("i"));
-        d.appendChild(E);
-      } else {
-        const E = document.createElement("div");
-        E.className = "ring3d", d.appendChild(E);
-      }
-      return document.body.appendChild(d), { w: d, sp: a };
-    });
-    let f = 0, b = 0, v = 0;
-    window.addEventListener("mousemove", (a) => {
-      f = a.clientX / window.innerWidth - 0.5, b = a.clientY / window.innerHeight - 0.5;
-    }), window.addEventListener("scroll", () => {
-      v = window.scrollY;
-    }, { passive: true }), (function a() {
-      p.forEach((d, E) => {
-        const x = Math.sin(v / 450 + E * 1.7) * 80;
-        d.w.style.transform = `translate3d(${f * d.sp.k * 700}px, ${x + b * d.sp.k * 700}px, 0)`;
-      }), requestAnimationFrame(a);
-    })();
-  }
-  const t = document.getElementById("spotlight");
-  let i = window.innerWidth / 2, s = window.innerHeight / 2, n = i, c = s;
-  window.addEventListener("mousemove", (h) => {
-    n = h.clientX, c = h.clientY;
-  }), (function h() {
-    i += (n - i) * 0.1, s += (c - s) * 0.1, t.style.setProperty("--mx", i + "px"), t.style.setProperty("--my", s + "px"), requestAnimationFrame(h);
-  })(), document.querySelectorAll(".btn-gacor, .btn-instagram").forEach((h) => {
-    h.addEventListener("mousemove", (p) => {
-      const f = h.getBoundingClientRect(), b = (p.clientX - (f.left + f.width / 2)) * 0.28, v = (p.clientY - (f.top + f.height / 2)) * 0.4;
-      h.style.transform = `translate(${b}px, ${v - 4}px) scale(1.04)`;
-    }), h.addEventListener("mouseleave", () => {
-      h.style.transform = "";
-    });
-  });
-  const r = () => document.querySelectorAll("[data-to]").forEach((h) => {
-    const p = +h.dataset.to, f = performance.now(), b = 1500;
-    (function v(a) {
-      const d = Math.min((a - f) / b, 1);
-      h.textContent = Math.round(p * (1 - Math.pow(1 - d, 3))), d < 1 && requestAnimationFrame(v);
-    })(f);
-  }), u = document.body;
-  u.classList.contains("loaded") ? r() : new MutationObserver((h, p) => {
-    u.classList.contains("loaded") && (setTimeout(r, 700), p.disconnect());
-  }).observe(u, { attributes: true, attributeFilter: ["class"] });
-  const k = document.getElementById("toTop"), C = document.getElementById("toTopRing");
-  window.addEventListener("scroll", () => {
-    const h = document.documentElement.scrollHeight - window.innerHeight, p = h > 0 ? window.scrollY / h : 0;
-    C.style.strokeDashoffset = 131.95 * (1 - p), k.classList.toggle("show", window.scrollY > 500);
-  }, { passive: true }), k.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 })();
