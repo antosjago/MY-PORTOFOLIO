@@ -28,41 +28,7 @@ body {
   z-index: 100001;
   transition: width .08s ease-out;
 }
-.cursor-trail {
-  position: fixed;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background:
-    linear-gradient(
-      135deg,
-      #38bdf8,
-      #34d399);
-  pointer-events: none;
-  z-index: 99999;
-  box-shadow: 0 0 12px #38bdf8, 0 0 20px #34d399;
-  transform: translate(-50%, -50%);
-  transition: width .2s, height .2s;
-}
-.click-particle {
-  position: fixed;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 99997;
-  animation: particleBurst .7s cubic-bezier(.16, 1, .3, 1) forwards;
-}
-@keyframes particleBurst {
-  0% {
-    transform: translate(-50%, -50%) scale(1);
-    opacity: 1;
-  }
-  to {
-    transform: translate(var(--tx), var(--ty)) scale(0);
-    opacity: 0;
-  }
-}
+
 #preloader {
   position: fixed;
   top: 0;
@@ -373,10 +339,11 @@ body {
   position: fixed;
   top: 10%;
   left: 15%;
-  width: 450px;
-  height: 450px;
-  background: #38bdf82e;
-  filter: blur(140px);
+  width: 700px;
+  height: 700px;
+  margin: -125px 0 0 -125px;
+  background: radial-gradient(circle closest-side, rgba(56,189,248,.17), rgba(56,189,248,.09) 45%, transparent);
+  will-change: transform;
   border-radius: 50%;
   z-index: -2;
   animation: moveOrb1 12s infinite alternate ease-in-out;
@@ -385,10 +352,11 @@ body {
   position: fixed;
   bottom: 10%;
   right: 15%;
-  width: 450px;
-  height: 450px;
-  background: #34d3992e;
-  filter: blur(140px);
+  width: 700px;
+  height: 700px;
+  margin: 0 -125px -125px 0;
+  background: radial-gradient(circle closest-side, rgba(52,211,153,.17), rgba(52,211,153,.09) 45%, transparent);
+  will-change: transform;
   border-radius: 50%;
   z-index: -2;
   animation: moveOrb2 15s infinite alternate ease-in-out;
@@ -398,10 +366,10 @@ body {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 500px;
-  height: 500px;
-  background: #a855f71f;
-  filter: blur(160px);
+  width: 800px;
+  height: 800px;
+  background: radial-gradient(circle closest-side, rgba(168,85,247,.12), rgba(168,85,247,.06) 45%, transparent);
+  will-change: transform;
   border-radius: 50%;
   z-index: -2;
   animation: moveOrb3 18s infinite alternate ease-in-out;
@@ -977,6 +945,7 @@ nav {
       #a855f7,
       #38bdf8);
   filter: blur(60px);
+  will-change: transform;
   animation: auraSpin 10s linear infinite;
 }
 .hero-stage .ring {
@@ -1106,16 +1075,9 @@ nav {
   z-index: -1;
   pointer-events: none;
   opacity: .4;
-  background-image:
-    linear-gradient(rgba(56, 189, 248, .16) 1px, transparent 1px),
-    linear-gradient(
-      90deg,
-      rgba(56, 189, 248, .16) 1px,
-      transparent 1px);
-  background-size: 70px 70px;
+  overflow: hidden;
   transform: perspective(500px) rotateX(64deg);
   transform-origin: 50% 100%;
-  animation: floorMove 5s linear infinite;
   -webkit-mask-image:
     linear-gradient(
       to top,
@@ -1127,9 +1089,26 @@ nav {
       #000 0%,
       transparent 85%);
 }
+.floor-grid:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -70px;
+  bottom: 0;
+  background-image:
+    linear-gradient(rgba(56, 189, 248, .16) 1px, transparent 1px),
+    linear-gradient(
+      90deg,
+      rgba(56, 189, 248, .16) 1px,
+      transparent 1px);
+  background-size: 70px 70px;
+  will-change: transform;
+  animation: floorMove 5s linear infinite;
+}
 @keyframes floorMove {
   to {
-    background-position: 0 70px;
+    transform: translateY(70px);
   }
 }
 .eyebrow {
@@ -1776,14 +1755,15 @@ nav {
 .spotlight {
   position: fixed;
   top: 0;
-  right: 0;
-  bottom: 0;
   left: 0;
+  width: 920px;
+  height: 920px;
   z-index: -1;
   pointer-events: none;
+  will-change: transform;
   background:
     radial-gradient(
-      460px circle at var(--mx, 50%) var(--my, 50%),
+      circle 460px at 50% 50%,
       rgba(56, 189, 248, .09),
       transparent 65%);
 }
@@ -2001,6 +1981,7 @@ nav {
   left: -70%;
   width: 40%;
   height: 200%;
+  will-change: transform;
   z-index: 3;
   pointer-events: none;
   background:
@@ -2009,7 +1990,7 @@ nav {
       transparent,
       rgba(255, 255, 255, .22),
       transparent);
-  transform: rotate(20deg);
+  transform: translateX(0) rotate(20deg);
   animation: sweep 7s ease-in-out infinite;
 }
 .pcard.second:before {
@@ -2017,10 +1998,10 @@ nav {
 }
 @keyframes sweep {
   0% {
-    left: -70%;
+    transform: translateX(0) rotate(20deg);
   }
   45%, to {
-    left: 160%;
+    transform: translateX(575%) rotate(20deg);
   }
 }
 .marquee {
@@ -2053,6 +2034,7 @@ nav {
 .marquee-row {
   display: flex;
   width: max-content;
+  will-change: transform;
   animation: marquee 38s linear infinite;
 }
 .marquee-row.rev {
@@ -2262,15 +2244,16 @@ nav {
       transparent,
       rgba(255, 255, 255, .4),
       transparent);
-  transform: skew(-25deg);
+  transform: translateX(0) skew(-25deg);
+  will-change: transform;
   animation: btnSweep 3.4s ease-in-out infinite;
 }
 @keyframes btnSweep {
   0% {
-    left: -80%;
+    transform: translateX(0) skew(-25deg);
   }
   55%, to {
-    left: 160%;
+    transform: translateX(480%) skew(-25deg);
   }
 }
 .btn-gacor {
@@ -2424,10 +2407,144 @@ footer:before {
   .hero-stage-wrap {
     margin-top: 20px;
   }
-  .cursor-trail,
   .floating-rocket,
   .floating-astronaut,
   .floating-satellite {
     display: none;
+  }
+}
+
+/* =========================================================
+   OPTIMASI PERFORMA (efek & animasi tetap sama)
+   ========================================================= */
+
+/* animasi di-pause otomatis saat section di luar layar / tab disembunyikan */
+.paused,
+.paused *,
+.paused *:before,
+.paused *:after,
+.tab-hidden *,
+.tab-hidden *:before,
+.tab-hidden *:after {
+  animation-play-state: paused !important;
+}
+
+/* efek latar belakang baru jalan setelah preloader selesai (intro lebih mulus) */
+body:not(.loaded) .orb-1,
+body:not(.loaded) .orb-2,
+body:not(.loaded) .orb-3,
+body:not(.loaded) .floating-rocket,
+body:not(.loaded) .floating-astronaut,
+body:not(.loaded) .floating-satellite,
+body:not(.loaded) .floor-grid:before,
+body:not(.loaded) .cube,
+body:not(.loaded) .ring3d {
+  animation-play-state: paused;
+}
+
+/* backdrop-filter itu mahal: dihapus dari elemen kecil, nav tetap blur di PC */
+.glass:not(nav) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: #121826d9;
+}
+nav.glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (min-width: 769px) and (hover: hover) {
+  nav.glass {
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+}
+
+/* kartu proyek lebar (Aplikasi Parkir) */
+.wide-card {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 32px;
+}
+.wide-card .cert-thumb-wrap {
+  width: 280px;
+  flex-shrink: 0;
+  margin-bottom: 0;
+}
+.wide-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-self: stretch;
+}
+
+/* perangkat sentuh / HP */
+@media (hover: none), (pointer: coarse) {
+  .tilt-card {
+    transform-style: flat;
+    will-change: auto;
+  }
+  .tilt-card > * {
+    transform: none;
+  }
+  .tilt-card > .feature-photo-wrap {
+    transform: none;
+  }
+  /* animasi paint-berat dibuat bertahap (langkah) supaya hemat baterai */
+  .card.glass:before {
+    animation-timing-function: steps(48);
+  }
+  .hero h1 .gradient-text,
+  .section-title .gradient-text,
+  .idcard-copy .gradient-text {
+    animation-timing-function: steps(70);
+  }
+  .title-wrap:after {
+    animation-timing-function: steps(36);
+  }
+  footer:before {
+    animation-timing-function: steps(72);
+  }
+  .tilt-card > i {
+    animation-timing-function: steps(30);
+  }
+  .hint-pill {
+    animation-timing-function: steps(30);
+  }
+}
+@media (max-width: 768px) {
+  .modal-backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #05070cf5;
+  }
+  .orb-1,
+  .orb-2 {
+    width: 520px;
+    height: 520px;
+    margin: -50px 0 0 -50px;
+  }
+  .orb-2 {
+    margin: 0 -50px -50px 0;
+  }
+  .wide-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+  }
+  .wide-card .cert-thumb-wrap {
+    width: 100%;
+  }
+}
+@media (max-width: 900px) {
+  .wide-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+  }
+  .wide-card .cert-thumb-wrap {
+    width: 100%;
   }
 }
