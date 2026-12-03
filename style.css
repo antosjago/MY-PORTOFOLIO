@@ -2548,3 +2548,10 @@ nav.glass {
     width: 100%;
   }
 }
+
+.wide-card .wide-tags {
+  flex: .9;
+  margin-top: 0;
+  align-content: center;
+}
+  
