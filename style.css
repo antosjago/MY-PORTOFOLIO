@@ -2555,3 +2555,23 @@ nav.glass {
   align-content: center;
 }
   
+/* keahlian: 4 kartu sebaris di PC, 2x2 di tablet & HP */
+@media (max-width: 900px) { .grid-4.skills-grid { grid-template-columns: repeat(2, 1fr); } }
+
+/* HP: lebih ringkas, tidak memenuhi layar */
+@media (max-width: 768px) {
+  .section { padding: 56px 18px; }
+  .title-wrap { margin-bottom: 32px; }
+  .section-title { font-size: 1.8rem; }
+  .card { padding: 22px; border-radius: 18px; }
+  .grid-4.skills-grid { gap: 12px; }
+  .skills-grid .card { padding: 20px 10px; }
+  .skills-grid .card i { font-size: 2rem !important; margin-bottom: 10px !important; }
+  .skills-grid h4 { font-size: .95rem !important; }
+  .skills-grid p { font-size: .75rem !important; }
+  .grid-3 { gap: 16px; }
+  .grid-3 h3 { font-size: 1.15rem !important; }
+  .grid-3 p { font-size: .85rem !important; margin-bottom: 16px !important; }
+  .feature-photo-wrap { max-width: 280px; }
+  .hero-stage { max-width: 320px; margin: 0 auto; }
+}
