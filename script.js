@@ -7,11 +7,12 @@
    - animasi CSS di-pause otomatis untuk section yang tidak terlihat
    ========================================================= */
 
-function openCertModal() {
-  document.getElementById("certModal").classList.add("active");
+function openCertModal(id) {
+  document.getElementById(id || "certModal").classList.add("active");
 }
 function closeCertModal(t) {
-  (!t || t.target === document.getElementById("certModal")) && document.getElementById("certModal").classList.remove("active");
+  if (t && !t.target.classList.contains("modal-backdrop")) return;
+  document.querySelectorAll(".modal-backdrop").forEach((m) => m.classList.remove("active"));
 }
 document.addEventListener("keydown", (t) => {
   t.key === "Escape" && closeCertModal();
