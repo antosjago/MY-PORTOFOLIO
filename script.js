@@ -9,10 +9,14 @@
 
 function openCertModal(id) {
   document.getElementById(id || "certModal").classList.add("active");
+  document.documentElement.classList.add("modal-open");
+  document.dispatchEvent(new CustomEvent("fxpause", { detail: true }));
 }
 function closeCertModal(t) {
   if (t && !t.target.classList.contains("modal-backdrop")) return;
   document.querySelectorAll(".modal-backdrop").forEach((m) => m.classList.remove("active"));
+  document.documentElement.classList.remove("modal-open");
+  document.dispatchEvent(new CustomEvent("fxpause", { detail: false }));
 }
 document.addEventListener("keydown", (t) => {
   t.key === "Escape" && closeCertModal();
@@ -25,6 +29,7 @@ document.addEventListener("keydown", (t) => {
   const mq = (q) => win.matchMedia(q).matches;
   const isTouch = mq("(hover: none), (pointer: coarse)");
   const isSmall = mq("(max-width: 768px)");
+  const lite = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4; // HP/PC spek rendah
 
   /* ---------- callback setelah preloader selesai ---------- */
   let isLoaded = false;
@@ -44,6 +49,10 @@ document.addEventListener("keydown", (t) => {
   }
   setTimeout(typeLoop, 2500);
 
+  /* ---------- selalu mulai dari atas (cegah browser mengembalikan posisi scroll lama) ---------- */
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  win.scrollTo(0, 0);
+
   /* ---------- preloader ---------- */
   (function () {
     const pre = $("preloader");
@@ -51,6 +60,9 @@ document.addEventListener("keydown", (t) => {
     const finish = () => {
       if (done) return;
       done = true;
+      // selesai intro: langsung ke paling atas dasbor (instan, tanpa smooth)
+      win.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      if (location.hash) history.replaceState(null, "", location.pathname + location.search);
       pre.classList.add("hide");
       body.classList.add("loaded");
       isLoaded = true;
@@ -70,9 +82,14 @@ document.addEventListener("keydown", (t) => {
   const root = doc.documentElement;
   let tabHidden = doc.hidden;
   doc.addEventListener("visibilitychange", () => {
-    tabHidden = doc.hidden;
-    root.classList.toggle("tab-hidden", tabHidden);
-    if (!tabHidden) { starsLast = performance.now(); runStars(); }
+    tabHidden = doc.hidden || root.classList.contains("modal-open");
+    root.classList.toggle("tab-hidden", doc.hidden);
+    if (!tabHidden) { starsLast = performance.now(); runStars(); wake(); }
+  });
+  // modal sertifikat terbuka: hentikan canvas bintang & loop mouse di belakangnya
+  doc.addEventListener("fxpause", (e) => {
+    tabHidden = e.detail || doc.hidden;
+    if (!tabHidden) { starsLast = performance.now(); runStars(); wake(); }
   });
 
   /* ---------- pointer state ---------- */
@@ -86,23 +103,23 @@ document.addEventListener("keydown", (t) => {
   sizeCanvas();
   let lastW = W, lastH = H;
   const stars = [];
-  const numStars = Math.max(45, Math.min(95, Math.round((W * H) / (1440 * 800) * 95)));
+  const numStars = Math.max(45, Math.min(95, Math.round((W * H) / (1440 * 800) * 95 * (lite ? 0.65 : 1))));
   for (let t = 0; t < numStars; t++) stars.push({ x: Math.random() * W, y: Math.random() * H, radius: Math.random() * 2 + 0.6, speedX: (Math.random() - 0.5) * 0.45, speedY: (Math.random() - 0.5) * 0.45, alpha: Math.random() * 0.7 + 0.3, pulse: Math.random() * 0.02 + 0.01 });
-  const shootingStars = [];
+  const shootingStars = [], links = [[], [], [], []];
 
   // sprite glow (menggantikan shadowBlur yang mahal)
   const glow = doc.createElement("canvas");
   glow.width = glow.height = 48;
   (function () {
     const g = glow.getContext("2d"), grd = g.createRadialGradient(24, 24, 0, 24, 24, 24);
-    grd.addColorStop(0, "rgba(56,189,248,.34)");
-    grd.addColorStop(0.35, "rgba(56,189,248,.12)");
-    grd.addColorStop(1, "rgba(56,189,248,0)");
+    grd.addColorStop(0, "rgba(212,175,55,.34)");
+    grd.addColorStop(0.35, "rgba(212,175,55,.12)");
+    grd.addColorStop(1, "rgba(212,175,55,0)");
     g.fillStyle = grd;
     g.fillRect(0, 0, 48, 48);
   })();
 
-  const minFrame = isSmall ? 33 : 0; // 30fps di HP, 60fps+ di PC
+  const minFrame = lite ? (isSmall ? 50 : 33) : (isSmall ? 40 : 22); // ±25fps di HP, ±45fps di PC: gerak bintang lambat, tidak terlihat bedanya
   let starsRaf = 0, starsLast = 0, starsOn = false;
   function animateStars(now) {
     starsRaf = 0;
@@ -127,34 +144,40 @@ document.addEventListener("keydown", (t) => {
       ctx.globalAlpha = 1;
       ctx.beginPath();
       ctx.arc(t.x, t.y, t.radius, 0, 6.2832);
-      ctx.fillStyle = "rgba(56, 189, 248, " + a + ")";
+      ctx.fillStyle = "rgba(212,175,55, " + a + ")";
       ctx.fill();
       if (useMouse) {
         const s = t.x - mouse.x, n = t.y - mouse.y, d2 = s * s + n * n;
         if (d2 < 25600) {
           const c = Math.sqrt(d2);
           ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(mouse.x, mouse.y);
-          ctx.strokeStyle = "rgba(52, 211, 153, " + (1 - c / 160) * 0.45 + ")";
+          ctx.strokeStyle = "rgba(200,203,208, " + (1 - c / 160) * 0.45 + ")";
           ctx.lineWidth = 1; ctx.stroke();
         }
       }
       for (let r = i + 1; r < stars.length; r++) {
         const o = stars[r], u = t.x - o.x, v = t.y - o.y, d2 = u * u + v * v;
         if (d2 < 11025) {
-          const C = Math.sqrt(d2);
-          ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(o.x, o.y);
-          ctx.strokeStyle = "rgba(56, 189, 248, " + (1 - C / 105) * 0.14 + ")";
-          ctx.lineWidth = 0.7; ctx.stroke();
+          const b = Math.min(3, ((1 - Math.sqrt(d2) / 105) * 4) | 0), L = links[b];
+          L.push(t.x, t.y, o.x, o.y);
         }
       }
+    }
+    ctx.lineWidth = 0.7;
+    for (let b = 0; b < 4; b++) {
+      const L = links[b]; if (!L.length) continue;
+      ctx.beginPath();
+      for (let q = 0; q < L.length; q += 4) { ctx.moveTo(L[q], L[q + 1]); ctx.lineTo(L[q + 2], L[q + 3]); }
+      ctx.strokeStyle = "rgba(212, 175, 55, " + (0.14 * (b + 0.5) / 4) + ")"; ctx.stroke();
+      L.length = 0;
     }
     for (let i = shootingStars.length - 1; i >= 0; i--) {
       const t = shootingStars[i];
       const ex = t.x - t.length * Math.cos(t.angle), ey = t.y - t.length * Math.sin(t.angle);
       ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(ex, ey);
-      ctx.strokeStyle = "rgba(52, 211, 153, " + t.opacity * 0.22 + ")"; ctx.lineWidth = 7; ctx.stroke(); // glow
+      ctx.strokeStyle = "rgba(200,203,208, " + t.opacity * 0.22 + ")"; ctx.lineWidth = 7; ctx.stroke(); // glow
       ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(ex, ey);
-      ctx.strokeStyle = "rgba(52, 211, 153, " + t.opacity + ")"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = "rgba(200,203,208, " + t.opacity + ")"; ctx.lineWidth = 2; ctx.stroke();
       t.x += t.speed * Math.cos(t.angle) * k; t.y += t.speed * Math.sin(t.angle) * k; t.opacity -= 0.015 * k;
       if (t.opacity <= 0) shootingStars.splice(i, 1);
     }
@@ -182,8 +205,9 @@ document.addEventListener("keydown", (t) => {
   let hRX = 0, hRY = 0, hTX = 0, hTY = 0, heroVisible = true;
   const heroCards = heroStage ? heroStage.querySelectorAll(".pcard") : [];
   if (heroStage) heroStage.style.transform = "rotateX(0deg) rotateY(0deg)";
+  let heroRect = null; // di-cache; di-reset saat scroll/resize (hindari layout paksa tiap frame)
   function updateHeroGlare() {
-    const u = heroStage.getBoundingClientRect(), k = (mouse.x - u.left) / u.width * 100, C = (mouse.y - u.top) / u.height * 100;
+    const u = heroRect || (heroRect = heroStage.getBoundingClientRect()), k = (mouse.x - u.left) / u.width * 100, C = (mouse.y - u.top) / u.height * 100;
     const gx = Math.max(0, Math.min(100, k)) + "%", gy = Math.max(0, Math.min(100, C)) + "%";
     heroCards.forEach((h) => { h.style.setProperty("--gx", gx); h.style.setProperty("--gy", gy); });
   }
@@ -192,7 +216,7 @@ document.addEventListener("keydown", (t) => {
   /* ---------- cubes 3D (desktop) ---------- */
   let cubes = [], cubesDirty = false, scrollY_ = 0, cmx = 0, cmy = 0;
   if (!isSmall) {
-    const defs = [{ s: 64, x: "7%", y: "60%", c: "56,189,248", d: 26, k: 0.05, t: "cube" }, { s: 44, x: "91%", y: "16%", c: "52,211,153", d: 20, k: -0.06, t: "cube" }, { s: 92, x: "93%", y: "70%", c: "168,85,247", d: 34, k: 0.035, t: "cube" }, { s: 34, x: "3%", y: "20%", c: "168,85,247", d: 18, k: -0.04, t: "cube" }, { s: 150, x: "2%", y: "40%", c: "56,189,248", d: 0, k: 0.025, t: "ring" }];
+    const defs = [{ s: 64, x: "7%", y: "60%", c: "212,175,55", d: 26, k: 0.05, t: "cube" }, { s: 44, x: "91%", y: "16%", c: "200,203,208", d: 20, k: -0.06, t: "cube" }, { s: 92, x: "93%", y: "70%", c: "243,226,169", d: 34, k: 0.035, t: "cube" }, { s: 34, x: "3%", y: "20%", c: "243,226,169", d: 18, k: -0.04, t: "cube" }, { s: 150, x: "2%", y: "40%", c: "212,175,55", d: 0, k: 0.025, t: "ring" }];
     const frag = doc.createDocumentFragment();
     cubes = defs.map((a) => {
       const d = doc.createElement("div");
@@ -263,21 +287,31 @@ document.addEventListener("keydown", (t) => {
   const scrollBar = $("scrollProgress"), toTop = $("toTop"), toTopRing = $("toTopRing"), nav = doc.querySelector("nav");
   const moveTexts = [...doc.querySelectorAll(".scroll-move-text")];
   const sections = [...doc.querySelectorAll(".section")];
-  let pending = sections.filter((s) => !s.classList.contains("visible"));
-  let docH = 0, ticking = false, navOn = false, topOn = false;
+  const pending = sections.filter((s) => !s.classList.contains("visible"));
+  let docH = 0, ticking = false, navOn = false, topOn = false, lastOff = -9;
   const measure = () => { docH = doc.documentElement.scrollHeight; };
-  function revealPending() {
-    if (!pending.length) return;
-    const lim = win.innerHeight * 0.85;
-    pending = pending.filter((t) => (t.getBoundingClientRect().top < lim ? (t.classList.add("visible"), false) : true));
-  }
+
+  // reveal section pakai IntersectionObserver (tanpa getBoundingClientRect tiap scroll)
+  const revealIO = "IntersectionObserver" in win ? new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add("visible"); revealIO.unobserve(e.target); }
+  }), { rootMargin: "0px 0px -15% 0px" }) : null;
+  pending.forEach((s) => (revealIO ? revealIO.observe(s) : s.classList.add("visible")));
+
+  // judul yang bergeser saat scroll: hanya hitung yang sedang terlihat
+  const mtVis = new Set();
+  if ("IntersectionObserver" in win) {
+    const mio = new IntersectionObserver((es) => es.forEach((e) => (e.isIntersecting ? mtVis.add(e.target) : mtVis.delete(e.target))), { rootMargin: "100px 0px" });
+    moveTexts.forEach((m) => mio.observe(m));
+  } else moveTexts.forEach((m) => mtVis.add(m));
+
   function scrollFrame() {
     ticking = false;
-    const t = win.scrollY, i = docH - win.innerHeight, p = i > 0 ? t / i : 0;
-    revealPending();
-    scrollBar.style.width = p * 100 + "%";
-    for (let r = 0; r < moveTexts.length; r++) moveTexts[r].style.transform = "translateX(" + Math.sin(t * 4e-3 + r) * 25 + "px)";
-    toTopRing.style.strokeDashoffset = 131.95 * (1 - p);
+    const t = win.scrollY, i = docH - win.innerHeight, p = i > 0 ? Math.min(1, Math.max(0, t / i)) : 0;
+    heroRect = null;
+    scrollBar.style.transform = "scaleX(" + p + ")";
+    mtVis.forEach((m) => { m.style.transform = "translateX(" + Math.sin(t * 4e-3 + moveTexts.indexOf(m)) * 25 + "px)"; });
+    const off = 131.95 * (1 - p);
+    if (Math.abs(off - lastOff) > 0.35) { lastOff = off; toTopRing.style.strokeDashoffset = off; }
     const n = t > 30, u = t > 500;
     if (n !== navOn) { navOn = n; nav.classList.toggle("scrolled", n); }
     if (u !== topOn) { topOn = u; toTop.classList.toggle("show", u); }
@@ -299,7 +333,7 @@ document.addEventListener("keydown", (t) => {
       if (win.innerWidth !== lastW || Math.abs(win.innerHeight - lastH) > 150) {
         sizeCanvas(); lastW = W; lastH = H;
       }
-      measure();
+      measure(); heroRect = null;
       { spX = spTX = win.innerWidth / 2; spY = spTY = win.innerHeight / 2; placeSpot(); }
     }, 150);
   }, { passive: true });
@@ -308,6 +342,9 @@ document.addEventListener("keydown", (t) => {
   const pauseEls = [...doc.querySelectorAll(".hero, .marquee, .section, footer")];
   const pio = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("paused", !e.isIntersecting)), { rootMargin: "200px 0px" });
   pauseEls.forEach((el) => pio.observe(el));
+  // kartu yang keluar layar: animasinya (border berputar, glow ikon) ikut berhenti
+  const cio = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("paused", !e.isIntersecting)), { rootMargin: "120px 0px" });
+  doc.querySelectorAll(".card, .hint-pill, .fact").forEach((el) => cio.observe(el));
 
   /* ---------- tilt card ---------- */
   doc.querySelectorAll(".section").forEach((t) => {
@@ -318,17 +355,19 @@ document.addEventListener("keydown", (t) => {
     s.className = "glare";
     t.appendChild(s);
     if (isTouch) return;
-    let ev = null, q = false;
+    let ev = null, q = false, cr = null, sy0 = 0;
+    t.addEventListener("mouseenter", () => { const b = t.getBoundingClientRect(); cr = { left: b.left, top: b.top, width: b.width, height: b.height }; sy0 = win.scrollY; }, { passive: true });
     const apply = () => {
       q = false;
       if (!ev) return;
-      const c = t.getBoundingClientRect(), r = ev.clientX - c.left, u = ev.clientY - c.top, k = (u - c.height / 2) / (c.height / 2) * -i, C = (r - c.width / 2) / (c.width / 2) * i;
+      if (!cr) { const b = t.getBoundingClientRect(); cr = { left: b.left, top: b.top, width: b.width, height: b.height }; sy0 = win.scrollY; }
+      const c = cr, r = ev.clientX - c.left, u = ev.clientY - (c.top - (win.scrollY - sy0)), k = (u - c.height / 2) / (c.height / 2) * -i, C = (r - c.width / 2) / (c.width / 2) * i;
       t.style.transform = "perspective(1000px) rotateX(" + k + "deg) rotateY(" + C + "deg) translateY(-6px) scale(1.01)";
       t.style.setProperty("--gx", r / c.width * 100 + "%"); t.style.setProperty("--gy", u / c.height * 100 + "%");
     };
     t.addEventListener("mousemove", (n) => { ev = n; if (!q) { q = true; requestAnimationFrame(apply); } }, { passive: true });
     t.addEventListener("mouseleave", () => {
-      ev = null;
+      ev = null; cr = null;
       t.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0px) scale(1)";
     });
   });
@@ -376,7 +415,7 @@ document.addEventListener("keydown", (t) => {
   let p = 0, f = 0, b = 1, v = 240, a = 370, d = [], E = [], x = null, P = { x: 0, y: 0 }, L = null, $ = null, Y = false, q = 0, A = 0, W = 0, R = 0, X = false, H = false, F = 0, D = performance.now(), N = 0;
   const I = (e, o, l) => ({ x: e, y: o, px: e, py: o, pin: !!l }), G = (e, o) => E.push([e, o, Math.hypot(e.x - o.x, e.y - o.y)]);
   function z() {
-    p = t.clientWidth, f = t.clientHeight, b = Math.min(window.devicePixelRatio || 1, 2), v = s.offsetWidth, a = s.offsetHeight, i.width = p * b, i.height = f * b, d = [], E = [];
+    p = t.clientWidth, f = t.clientHeight, b = Math.min(window.devicePixelRatio || 1, matchMedia("(pointer: coarse)").matches ? 1.5 : 2), v = s.offsetWidth, a = s.offsetHeight, i.width = p * b, i.height = f * b, d = [], E = [];
     const e = p / 2, o = 14;
     for (let y = 0; y <= c; y++) d.push(I(e + (y ? 0.01 * y : 0), o + y * r, y === 0));
     x = d[c];
@@ -436,9 +475,9 @@ document.addEventListener("keydown", (t) => {
     };
     n.lineCap = "round", n.lineJoin = "round";
     const l = e[0], m = n.createRadialGradient(l.x, l.y, 2, l.x, l.y, 40);
-    m.addColorStop(0, "rgba(56,189,248,0.35)"), m.addColorStop(1, "rgba(56,189,248,0)"), n.fillStyle = m, n.beginPath(), n.arc(l.x, l.y, 40, 0, 7), n.fill(), n.save(), n.translate(5, 9), o(), n.strokeStyle = "rgba(0,0,0,0.35)", n.lineWidth = 17, n.stroke(), n.restore(), o(), n.strokeStyle = "#0c4a63", n.lineWidth = 17, n.stroke(), o(), n.strokeStyle = "#0ea5c6", n.lineWidth = 13, n.stroke(), o(), n.strokeStyle = "rgba(255,255,255,0.55)", n.lineWidth = 2, n.setLineDash([9, 8]), n.stroke(), n.setLineDash([]), o(), n.strokeStyle = "rgba(7,9,14,0.28)", n.lineWidth = 3, n.translate(0, 0), n.stroke();
+    m.addColorStop(0, "rgba(212,175,55,0.35)"), m.addColorStop(1, "rgba(212,175,55,0)"), n.fillStyle = m, n.beginPath(), n.arc(l.x, l.y, 40, 0, 7), n.fill(), n.save(), n.translate(5, 9), o(), n.strokeStyle = "rgba(0,0,0,0.35)", n.lineWidth = 17, n.stroke(), n.restore(), o(), n.strokeStyle = "#3a2c08", n.lineWidth = 17, n.stroke(), o(), n.strokeStyle = "#d4af37", n.lineWidth = 13, n.stroke(), o(), n.strokeStyle = "rgba(255,255,255,0.55)", n.lineWidth = 2, n.setLineDash([9, 8]), n.stroke(), n.setLineDash([]), o(), n.strokeStyle = "rgba(6,6,6,0.28)", n.lineWidth = 3, n.translate(0, 0), n.stroke();
     const g = n.createLinearGradient(l.x - 14, l.y - 14, l.x + 14, l.y + 14);
-    g.addColorStop(0, "#f3f4f6"), g.addColorStop(0.5, "#9ca3af"), g.addColorStop(1, "#4b5563"), n.fillStyle = g, n.beginPath(), n.arc(l.x, l.y, 13, 0, 7), n.fill(), n.fillStyle = "#111827", n.beginPath(), n.arc(l.x, l.y, 4.5, 0, 7), n.fill();
+    g.addColorStop(0, "#f4f4f4"), g.addColorStop(0.5, "#a8a8a8"), g.addColorStop(1, "#555555"), n.fillStyle = g, n.beginPath(), n.arc(l.x, l.y, 13, 0, 7), n.fill(), n.fillStyle = "#111111", n.beginPath(), n.arc(l.x, l.y, 4.5, 0, 7), n.fill();
   }
   function _(e) {
     const o = O(), l = (o[0].x + o[1].x + o[2].x + o[3].x) / 4, m = (o[0].y + o[1].y + o[2].y + o[3].y) / 4, g = Math.atan2(o[1].y - o[0].y, o[1].x - o[0].x), w = l - W, S = m - R;
@@ -446,11 +485,10 @@ document.addEventListener("keydown", (t) => {
     const M = Math.max(-42, Math.min(42, w * 2.4)) + Math.sin(e / 900) * 3.5, y = Math.max(-22, Math.min(22, -S * 1.1));
     q += (M - q) * 0.12, A += (y - A) * 0.12, s.style.transform = `translate3d(${l - v / 2}px, ${m - a / 2}px, 0) rotate(${g}rad) perspective(900px) rotateY(${q}deg) rotateX(${A}deg)`, s.style.setProperty("--sx", `${50 + q * 1.6 + g * 90}%`);
   }
+  let _jr = true;
   function J(e) {
-    if (requestAnimationFrame(J), !X) {
-      D = e;
-      return;
-    }
+    if (!X || document.documentElement.classList.contains("modal-open")) { _jr = false; return; }
+    requestAnimationFrame(J);
     N += Math.min(e - D, 50), D = e;
     const o = 1e3 / 120;
     for (; N >= o; ) V(), N -= o;
@@ -482,8 +520,9 @@ document.addEventListener("keydown", (t) => {
     }
   };
   window.addEventListener("pointerup", U), window.addEventListener("pointercancel", U), new IntersectionObserver((e) => {
-    X = e[0].isIntersecting, X && !H && Q();
+    X = e[0].isIntersecting, X && (D = performance.now(), N = 0, _jr || (_jr = true, requestAnimationFrame(J))), X && !H && Q();
   }, { threshold: 0.15 }).observe(t);
+  document.addEventListener("fxpause", (ev) => { if (!ev.detail && X && !_jr) { _jr = true; D = performance.now(); N = 0; requestAnimationFrame(J); } });
   let K;
   window.addEventListener("resize", () => {
     clearTimeout(K), K = setTimeout(() => {
