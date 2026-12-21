@@ -8,7 +8,7 @@
    ========================================================= */
 
 function openCertModal(id) {
-  document.getElementById(id || "certModal").classList.add("active");
+  document.getElementById(id || "certLightbox").classList.add("active");
   document.documentElement.classList.add("modal-open");
   document.dispatchEvent(new CustomEvent("fxpause", { detail: true }));
 }
@@ -18,9 +18,63 @@ function closeCertModal(t) {
   document.documentElement.classList.remove("modal-open");
   document.dispatchEvent(new CustomEvent("fxpause", { detail: false }));
 }
-document.addEventListener("keydown", (t) => {
-  t.key === "Escape" && closeCertModal();
+
+/* ---------- galeri sertifikat: lightbox + panah + swipe ---------- */
+let certIdx = 0;
+const certCards = () => [...document.querySelectorAll(".cert-card")];
+function showCert(i) {
+  const list = certCards();
+  if (!list.length) return;
+  certIdx = (i + list.length) % list.length;
+  const c = list[certIdx], img = document.getElementById("lbImg");
+  img.src = c.querySelector(".cert-img img").src || c.dataset.src;
+  img.alt = "Sertifikat " + c.dataset.title;
+  document.getElementById("lbTitle").textContent = c.dataset.title;
+  document.getElementById("lbIssuer").innerHTML = c.dataset.issuer;
+  document.getElementById("lbCount").textContent = certIdx + 1 + " / " + list.length;
+}
+function openCert(i) { showCert(i); openCertModal("certLightbox"); }
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-open-cert]");
+  if (t) { const c = t.closest(".cert-card"); openCert(certCards().indexOf(c)); return; }
+  if (e.target.closest("#lbPrev")) showCert(certIdx - 1);
+  else if (e.target.closest("#lbNext")) showCert(certIdx + 1);
 });
+document.addEventListener("keydown", (e) => {
+  const open = document.getElementById("certLightbox").classList.contains("active");
+  if (e.key === "Escape") closeCertModal();
+  else if (open && e.key === "ArrowLeft") showCert(certIdx - 1);
+  else if (open && e.key === "ArrowRight") showCert(certIdx + 1);
+  else if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-open-cert]")) { e.preventDefault(); e.target.click(); }
+});
+(function () {
+  let x0 = null;
+  const st = document.getElementById("certLightbox");
+  st.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  st.addEventListener("touchend", (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) showCert(certIdx + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+})();
+
+
+/* ---------- gambar sertifikat portrait otomatis ditegakkan (putar 90° ke kiri) ---------- */
+function uprightCert(img) {
+  if (!img.naturalWidth || img.naturalHeight <= img.naturalWidth) return;
+  try {
+    const w = img.naturalWidth, h = img.naturalHeight, c = document.createElement("canvas");
+    c.width = h; c.height = w;
+    const x = c.getContext("2d");
+    x.setTransform(0, -1, 1, 0, 0, w);
+    x.drawImage(img, 0, 0);
+    img.src = c.toDataURL("image/jpeg", 0.9);
+  } catch (e) {}
+}
+document.querySelectorAll(".cert-card img").forEach((im) => {
+  im.complete ? uprightCert(im) : im.addEventListener("load", () => uprightCert(im));
+});
+document.getElementById("lbImg").addEventListener("load", (e) => uprightCert(e.target));
 
 (function () {
   "use strict";
