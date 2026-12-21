@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 <style>
 /* kartu proyek lebar: ditaruh di sini supaya tetap jalan walau style.css ter-cache */
 .grid-3 > .wide-card{grid-column:1 / -1;flex-direction:row;align-items:center;justify-content:flex-start;gap:32px}
@@ -20,14 +20,6 @@
 .wide-card .wide-body{flex:1;display:flex;flex-direction:column;justify-content:space-between;align-self:stretch}
 .wide-card .wide-tags{flex:.9;margin-top:0;align-content:center}
 @media (max-width:900px){.grid-3 > .wide-card{flex-direction:column;align-items:stretch;gap:20px}.wide-card .cert-thumb-wrap{width:100%}}
-/* sertifikat landscape: tidak perlu diputar seperti sertifikat parkir */
-.wide-card .cert-thumb-wrap.landscape{height:auto;aspect-ratio:792/557;align-self:center}
-.cert-thumb-wrap.landscape img{width:100%;height:100%;transform:none}
-.cert-thumb-wrap.landscape:hover img{transform:scale(1.06)}
-@media (max-width:900px){.wide-card .cert-thumb-wrap.landscape{align-self:stretch}}
-.modal-content.landscape{aspect-ratio:792/557;width:min(92vw,820px,calc((100vh - 40px) * 1.422))}
-.modal-content.landscape img{width:100%;height:100%;transform:none;object-fit:contain}
-.modal-content.landscape .modal-close{right:auto;left:calc(50% - 19px)}
 </style>
 
 </head>
@@ -47,16 +39,15 @@
 </div>
 <div class="pre-skip">KLIK UNTUK SKIP</div>
 </div>
-<div id="certModal" class="modal-backdrop" onclick="closeCertModal(event)">
-<div class="modal-content" onclick="event.stopPropagation()">
+<div id="certLightbox" class="modal-backdrop" onclick="closeCertModal(event)">
+<div class="lb" onclick="event.stopPropagation()">
 <button class="modal-close" onclick="closeCertModal()" title="Tutup"><i class="fa-solid fa-xmark"></i></button>
-<img src="sertifikat-inspirasi.jpg" alt="Sertifikat Kompetensi CV. Inspirasi Software" width="960" height="1280" loading="lazy" decoding="async">
+<div class="lb-stage">
+<img id="lbImg" src="" alt="">
+<button class="lb-nav prev" id="lbPrev" aria-label="Sebelumnya"><i class="fa-solid fa-chevron-left"></i></button>
+<button class="lb-nav next" id="lbNext" aria-label="Berikutnya"><i class="fa-solid fa-chevron-right"></i></button>
 </div>
-</div>
-<div id="certModalAI" class="modal-backdrop" onclick="closeCertModal(event)">
-<div class="modal-content landscape" onclick="event.stopPropagation()">
-<button class="modal-close" onclick="closeCertModal()" title="Tutup"><i class="fa-solid fa-xmark"></i></button>
-<img src="sertifikat-genai.jpg" alt="Sertifikat Introduction to Generative AI" width="792" height="557" loading="lazy" decoding="async">
+<div class="lb-cap"><div><small id="lbIssuer"></small><b id="lbTitle"></b></div><span id="lbCount"></span></div>
 </div>
 </div>
 <canvas id="starCanvas"></canvas>
@@ -270,34 +261,97 @@ Mahasiswa Digital Marketing & Praktisi Web Development. Berfokus pada pembuatan 
 </div>
 <div class="tag-row wide-tags"><span class="tag">Kitchen Set</span><span class="tag">Lemari Hias</span><span class="tag">Rak TV</span><span class="tag">Lemari Mushola</span><span class="tag">Lemari Bawah Tangga</span><span class="tag">Kursi &amp; Meja</span><span class="tag">Ukiran Jati</span><span class="tag">Custom Ukuran</span></div>
 </div>
-<div class="glass card tilt-card wide-card">
-<div class="cert-thumb-wrap" onclick="openCertModal()">
-<img src="sertifikat-inspirasi.jpg" alt="Sertifikat Kompetensi CV. Inspirasi Software" width="175" height="233" loading="lazy" decoding="async">
-<div class="cert-overlay"><i class="fa-solid fa-magnifying-glass-plus"></i> Perbesar Sertifikat</div>
 </div>
-<div class="wide-body">
-<div>
-<span style="color: #f3e2a9; font-size: 0.75rem; font-weight: 800; letter-spacing: 1px;">DESKTOP APP &amp; SERTIFIKASI</span>
-<h3 style="font-size: 1.35rem; margin: 10px 0;">Aplikasi Parkir Desktop</h3>
-<p style="color: #a8a8a8; font-size: 0.92rem; line-height: 1.6; margin-bottom: 22px;">Uji Kompetensi Keahlian RPL bersama <strong>CV. Inspirasi Software</strong> — Pengembangan Aplikasi Parkir Berbasis Desktop (Predikat Kompeten).</p>
+<div class="cert-showcase">
+<div class="sub-title"><span class="eyebrow">Sertifikat</span><h3 class="sub-heading">Sertifikat <span class="gradient-text">&amp; Kredensial</span></h3></div>
+<div class="cert-grid">
+<article class="glass card tilt-card cert-card featured" style="--ar:789/611" data-src="sertifikat-harvard.jpg" data-title="CS50x: Introduction to Computer Science" data-issuer="Harvard University &bull; CS50">
+<div class="cert-frame" data-open-cert role="button" tabindex="0" aria-label="Perbesar sertifikat CS50x: Introduction to Computer Science">
+<div class="cert-img"><img src="sertifikat-harvard.jpg" alt="Sertifikat CS50x: Introduction to Computer Science" width="760" height="589" loading="lazy" decoding="async"><div class="cert-zoom"><i class="fa-solid fa-magnifying-glass-plus"></i> Perbesar</div></div>
+<span class="cert-badge"><i class="fa-solid fa-globe"></i> Internasional</span>
+<span class="cert-seal"><i class="fa-solid fa-award"></i></span>
 </div>
-<span onclick="openCertModal()" style="color: #f3e2a9; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;">Lihat Sertifikat <i class="fa-solid fa-award" style="font-size: 0.9rem;"></i></span>
+<div class="cert-body">
+<span class="cert-issuer">Harvard University &bull; CS50</span>
+<h3>CS50x: Introduction to Computer Science</h3>
+<p class="cert-desc">Sertifikat dari Harvard University atas penyelesaian CS50x: Introduction to Computer Science, dengan 10 problem set dan 1 proyek akhir. Ditandatangani oleh Prof. David J. Malan.</p>
+<div class="cert-stats"><div><b>10</b><span>Problem Set</span></div><div><b>1</b><span>Proyek Akhir</span></div><div><b>CS50x</b><span>Harvard</span></div></div>
+<div class="cert-foot"><span class="cert-date"><i class="fa-regular fa-calendar"></i> Tahun 2026</span><a class="cert-verify" href="https://cs50.harvard.edu/certificates/4759c676-9096-4edb-924e-a73405ffa483" target="_blank" rel="noopener">Verifikasi <i class="fa-solid fa-arrow-up-right-from-square"></i></a><span class="cert-link" data-open-cert role="button" tabindex="0">Lihat Sertifikat <i class="fa-solid fa-arrow-right"></i></span></div>
+</div>
+</article>
+
+<div class="cert-group"><span><i class="fa-solid fa-code"></i> HackerRank &bull; Skill &amp; Role Certification</span></div>
+<article class="glass card tilt-card cert-card" style="--ar:954/724" data-src="sertifikat-hackerrank-se.jpg" data-title="Software Engineer" data-issuer="HackerRank">
+<div class="cert-frame" data-open-cert role="button" tabindex="0" aria-label="Perbesar sertifikat Software Engineer">
+<div class="cert-img"><img src="sertifikat-hackerrank-se.jpg" alt="Sertifikat Software Engineer" width="760" height="577" loading="lazy" decoding="async"><div class="cert-zoom"><i class="fa-solid fa-magnifying-glass-plus"></i> Perbesar</div></div>
+<span class="cert-badge"><i class="fa-solid fa-globe"></i> Internasional</span>
+<span class="cert-seal"><i class="fa-solid fa-award"></i></span>
+</div>
+<div class="cert-body">
+<span class="cert-issuer">HackerRank</span>
+<h3>Software Engineer</h3>
+<p class="cert-desc">Lulus tes sertifikasi peran (role certification) Software Engineer dari HackerRank.</p>
+<div class="cert-foot"><span class="cert-date"><i class="fa-regular fa-calendar"></i> 20 Des 2026</span><span class="cert-link" data-open-cert role="button" tabindex="0">Lihat Sertifikat <i class="fa-solid fa-arrow-right"></i></span></div>
+</div>
+</article>
+<article class="glass card tilt-card cert-card" style="--ar:1103/841" data-src="sertifikat-hackerrank-js-intermediate.jpg" data-title="JavaScript (Intermediate)" data-issuer="HackerRank">
+<div class="cert-frame" data-open-cert role="button" tabindex="0" aria-label="Perbesar sertifikat JavaScript (Intermediate)">
+<div class="cert-img"><img src="sertifikat-hackerrank-js-intermediate.jpg" alt="Sertifikat JavaScript (Intermediate)" width="760" height="579" loading="lazy" decoding="async"><div class="cert-zoom"><i class="fa-solid fa-magnifying-glass-plus"></i> Perbesar</div></div>
+<span class="cert-badge"><i class="fa-solid fa-globe"></i> Internasional</span>
+<span class="cert-seal"><i class="fa-solid fa-award"></i></span>
+</div>
+<div class="cert-body">
+<span class="cert-issuer">HackerRank</span>
+<h3>JavaScript (Intermediate)</h3>
+<p class="cert-desc">Lulus tes sertifikasi keahlian JavaScript tingkat menengah dari HackerRank.</p>
+<div class="cert-foot"><span class="cert-date"><i class="fa-regular fa-calendar"></i> 20 Des 2026</span><span class="cert-link" data-open-cert role="button" tabindex="0">Lihat Sertifikat <i class="fa-solid fa-arrow-right"></i></span></div>
+</div>
+</article>
+<article class="glass card tilt-card cert-card" style="--ar:1101/843" data-src="sertifikat-hackerrank-js-basic.jpg" data-title="JavaScript (Basic)" data-issuer="HackerRank">
+<div class="cert-frame" data-open-cert role="button" tabindex="0" aria-label="Perbesar sertifikat JavaScript (Basic)">
+<div class="cert-img"><img src="sertifikat-hackerrank-js-basic.jpg" alt="Sertifikat JavaScript (Basic)" width="760" height="582" loading="lazy" decoding="async"><div class="cert-zoom"><i class="fa-solid fa-magnifying-glass-plus"></i> Perbesar</div></div>
+<span class="cert-badge"><i class="fa-solid fa-globe"></i> Internasional</span>
+<span class="cert-seal"><i class="fa-solid fa-award"></i></span>
+</div>
+<div class="cert-body">
+<span class="cert-issuer">HackerRank</span>
+<h3>JavaScript (Basic)</h3>
+<p class="cert-desc">Lulus tes sertifikasi keahlian dasar JavaScript dari HackerRank.</p>
+<div class="cert-foot"><span class="cert-date"><i class="fa-regular fa-calendar"></i> 20 Des 2026</span><span class="cert-link" data-open-cert role="button" tabindex="0">Lihat Sertifikat <i class="fa-solid fa-arrow-right"></i></span></div>
+</div>
+</article>
+
+<div class="cert-group"><span><i class="fa-solid fa-graduation-cap"></i> Kursus &amp; Uji Kompetensi</span></div>
+<article class="glass card tilt-card cert-card half" style="--ar:800/557;--fit:contain" data-src="sertifikat-genai.jpg" data-title="Introduction to Generative AI" data-issuer="Simplilearn SkillUp &bull; Google Cloud">
+<div class="cert-frame" data-open-cert role="button" tabindex="0" aria-label="Perbesar sertifikat Introduction to Generative AI">
+<div class="cert-img"><img src="sertifikat-genai.jpg" alt="Sertifikat Introduction to Generative AI" width="760" height="529" loading="lazy" decoding="async"><div class="cert-zoom"><i class="fa-solid fa-magnifying-glass-plus"></i> Perbesar</div></div>
+<span class="cert-badge"><i class="fa-solid fa-globe"></i> Internasional</span>
+<span class="cert-seal"><i class="fa-solid fa-award"></i></span>
+</div>
+<div class="cert-body">
+<span class="cert-issuer">Simplilearn SkillUp &bull; Google Cloud</span>
+<h3>Introduction to Generative AI</h3>
+<p class="cert-desc">Menyelesaikan kursus online Introduction to Generative AI di Simplilearn SkillUp, powered by Google Cloud.</p>
+<div class="cert-foot"><span class="cert-date"><i class="fa-regular fa-calendar"></i> 16 Des 2026</span><span class="cert-link" data-open-cert role="button" tabindex="0">Lihat Sertifikat <i class="fa-solid fa-arrow-right"></i></span></div>
+</div>
+</article>
+<article class="glass card tilt-card cert-card half" style="--ar:1280/960" data-src="sertifikat-inspirasi-tegak.jpg" data-title="Aplikasi Parkir Berbasis Desktop" data-issuer="CV. Inspirasi Software &bull; SMK Taruna Bangsa">
+<div class="cert-frame" data-open-cert role="button" tabindex="0" aria-label="Perbesar sertifikat Aplikasi Parkir Berbasis Desktop">
+<div class="cert-img"><img src="sertifikat-inspirasi-tegak.jpg" alt="Sertifikat Aplikasi Parkir Berbasis Desktop" width="760" height="570" loading="lazy" decoding="async"><div class="cert-zoom"><i class="fa-solid fa-magnifying-glass-plus"></i> Perbesar</div></div>
+<span class="cert-badge"><i class="fa-solid fa-certificate"></i> Predikat Kompeten</span>
+<span class="cert-seal"><i class="fa-solid fa-award"></i></span>
+</div>
+<div class="cert-body">
+<span class="cert-issuer">CV. Inspirasi Software &bull; SMK Taruna Bangsa</span>
+<h3>Aplikasi Parkir Berbasis Desktop</h3>
+<p class="cert-desc">Uji Kompetensi Keahlian Rekayasa Perangkat Lunak bersama CV. Inspirasi Software: pengembangan aplikasi parkir berbasis desktop.</p>
+<div class="cert-foot"><span class="cert-date"><i class="fa-regular fa-calendar"></i> 2 &ndash; 14 Feb 2026</span><span class="cert-link" data-open-cert role="button" tabindex="0">Lihat Sertifikat <i class="fa-solid fa-arrow-right"></i></span></div>
+</div>
+</article>
+
 </div>
 </div>
-<div class="glass card tilt-card wide-card">
-<div class="cert-thumb-wrap landscape" onclick="openCertModal('certModalAI')">
-<img src="sertifikat-genai.jpg" alt="Sertifikat Introduction to Generative AI" width="792" height="557" loading="lazy" decoding="async">
-<div class="cert-overlay"><i class="fa-solid fa-magnifying-glass-plus"></i> Perbesar Sertifikat</div>
-</div>
-<div class="wide-body">
-<div>
-<span style="color: #d4af37; font-size: 0.75rem; font-weight: 800; letter-spacing: 1px;">KURSUS ONLINE &bull; AI</span>
-<h3 style="font-size: 1.35rem; margin: 10px 0;">Introduction to Generative AI</h3>
-<p style="color: #a8a8a8; font-size: 0.92rem; line-height: 1.6; margin-bottom: 22px;">Menyelesaikan kursus online di <strong>Simplilearn SkillUp</strong> (powered by Google Cloud) pada 16 Desember 2026.</p>
-</div>
-<span onclick="openCertModal('certModalAI')" style="color: #d4af37; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;">Lihat Sertifikat <i class="fa-solid fa-award" style="font-size: 0.9rem;"></i></span>
-</div>
-</div>
+<div class="grid-3" style="margin-top: 25px;">
 <div class="glass card tilt-card feature-card" data-tilt="4">
 <div class="feature-text">
 <span style="color: #c8cbd0; font-size: 0.75rem; font-weight: 800; letter-spacing: 1px;">DOKUMENTASI &amp; PENCAPAIAN</span>
@@ -328,6 +382,6 @@ Mahasiswa Digital Marketing & Praktisi Web Development. Berfokus pada pembuatan 
 <footer>
 <p>&copy; 2026 Janis Tri Putra. All rights reserved.</p>
 </footer>
-<script src="script.js?v=8" defer></script>
+<script src="script.js?v=9" defer></script>
 </body>
 </html>
