@@ -539,12 +539,15 @@ document.getElementById("lbImg").addEventListener("load", (e) => uprightCert(e.t
     const o = O(), l = (o[0].x + o[1].x + o[2].x + o[3].x) / 4, m = (o[0].y + o[1].y + o[2].y + o[3].y) / 4, g = Math.atan2(o[1].y - o[0].y, o[1].x - o[0].x), w = l - W, S = m - R;
     W = l, R = m;
     const M = Math.max(-42, Math.min(42, w * 2.4)) + Math.sin(e / 900) * 3.5, y = Math.max(-22, Math.min(22, -S * 1.1));
-    q += (M - q) * 0.12, A += (y - A) * 0.12, s.style.transform = `translate3d(${l - v / 2}px, ${m - a / 2}px, 0) rotate(${g}rad) perspective(900px) rotateY(${q}deg) rotateX(${A}deg)`;
+    q += (M - q) * 0.12, A += (y - A) * 0.12, s.style.transform = flat
+      ? `translate(${l - v / 2}px, ${m - a / 2}px) rotate(${g}rad) scale(${Math.cos(q * 0.01745)}, ${Math.cos(A * 0.01745)})`
+      : `translate3d(${l - v / 2}px, ${m - a / 2}px, 0) rotate(${g}rad) perspective(900px) rotateY(${q}deg) rotateX(${A}deg)`;
     const sx = Math.round((50 + q * 1.6 + g * 90) * 2) / 2;
     sx !== lastSx && (lastSx = sx, foils.forEach((el) => el.style.setProperty("--sx", sx + "%")));
   }
   let _jr = true, lastSx = null;
   const foils = s.querySelectorAll(".id-foil");
+  const flat = matchMedia("(hover: none), (pointer: coarse)").matches;
   function J(e) {
     if (!X || document.documentElement.classList.contains("modal-open")) { _jr = false; return; }
     requestAnimationFrame(J);
