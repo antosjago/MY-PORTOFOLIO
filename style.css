@@ -2832,3 +2832,44 @@ nav.glass:not(.scrolled) { background: #141414e6; }
 
 /* HP: 4 angka statistik dibagi 2 x 2 supaya rapi */
 @media (max-width: 480px) { .stats { display: grid; grid-template-columns: 1fr 1fr; } }
+
+/* =========================================================
+   HP / layar sentuh: efek 3D diganti versi 2D.
+   Safari iPhone memotong dan membuat kedip layer yang diputar 3D.
+   ========================================================= */
+@media (hover: none), (pointer: coarse) {
+  /* kartu ID: balik kartu tetap ada, versi 2D */
+  .id-card { perspective: none; }
+  .id-flip { transform-style: flat; transition: none; animation: flipBack .6s ease; }
+  .id-card.flipped .id-flip { transform: none; animation: flipFront .6s ease; }
+  .id-face { -webkit-backface-visibility: visible; backface-visibility: visible; transition: visibility 0s .3s; }
+  .id-back { transform: none; visibility: hidden; }
+  .id-card.flipped .id-back { visibility: visible; }
+  .id-card.flipped .id-front { visibility: hidden; }
+
+  /* foto hero */
+  .hero-stage-wrap { perspective: none; }
+  .hero-stage { transform: none !important; transform-style: flat; will-change: auto; }
+  .hero-stage .aura { transform: translate(-50%, -50%) scale(.92); }
+  .hero-stage .ring { transform: translate(-50%, -50%) scale(.96); animation-name: ringSpin2d; }
+  .pcard { transform-style: flat; transform: rotate(var(--r)); animation-name: bob2d; }
+  .pcard.main { --s: 1.02; }
+  .pcard.second { --s: 1.05; }
+
+  .skill-card i { transform: none; animation-name: iconFloat2d; }
+  .section.visible .card { animation-name: cardIn2d; }
+  .feature-photo-wrap { perspective: none; }
+  .feature-photo { transform: rotate(-1deg); }
+  .pre-photo-wrap { perspective: none; }
+  #preloader.reveal .pre-photo { animation-name: photoIn2d; }
+
+  /* navbar solid, isi halaman tidak mengintip di atasnya */
+  nav.glass.scrolled { background: #0a0a0a; box-shadow: 0 -10px 0 #060606, 0 10px 30px #0000008c; }
+}
+@keyframes flipFront { 0% { transform: scaleX(1); } 50% { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes flipBack { 0% { transform: scaleX(1); } 50% { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes bob2d { 0%, to { transform: rotate(var(--r)) scale(var(--s, 1)) translateY(0); } 50% { transform: rotate(var(--r)) scale(var(--s, 1)) translateY(-14px); } }
+@keyframes ringSpin2d { to { transform: translate(-50%, -50%) scale(.96) rotate(360deg); } }
+@keyframes iconFloat2d { 0%, to { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes cardIn2d { 0% { opacity: 0; transform: translateY(60px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes photoIn2d { 0% { opacity: 0; transform: scale(1.25) translateY(30px); } to { opacity: 1; transform: none; } }
