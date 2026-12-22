@@ -2823,3 +2823,9 @@ nav.glass:not(.scrolled) { background: #141414e6; }
 .cert-card .cert-img { contain: paint; }
 .lb-stage { will-change: auto; }
 @media (hover: none), (pointer: coarse) { .cert-img:before { display: none; } .cert-card:hover .cert-img img { transform: none; } }
+/* sertifikat portrait (UI): tampil utuh, tidak dipotong */
+.cert-grid > .cert-card.featured.portrait .cert-frame { flex: 0 0 min(320px, 40%); }
+@media (max-width: 900px) { .cert-grid > .cert-card.featured.portrait .cert-frame { flex: none; width: 100%; max-width: 340px; align-self: center; } }
+
+/* HP: .section menimpa padding atas hero, sehingga label role tertutup navbar */
+@media (max-width: 768px) { .hero.section { padding-top: 112px; } }
