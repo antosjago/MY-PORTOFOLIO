@@ -2829,3 +2829,6 @@ nav.glass:not(.scrolled) { background: #141414e6; }
 
 /* HP: .section menimpa padding atas hero, sehingga label role tertutup navbar */
 @media (max-width: 768px) { .hero.section { padding-top: 112px; } }
+
+/* HP: 4 angka statistik dibagi 2 x 2 supaya rapi */
+@media (max-width: 480px) { .stats { display: grid; grid-template-columns: 1fr 1fr; } }
