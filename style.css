@@ -2873,3 +2873,72 @@ nav.glass:not(.scrolled) { background: #141414e6; }
 @keyframes iconFloat2d { 0%, to { transform: translateY(0); } 50% { transform: translateY(-9px); } }
 @keyframes cardIn2d { 0% { opacity: 0; transform: translateY(60px) scale(.94); } to { opacity: 1; transform: none; } }
 @keyframes photoIn2d { 0% { opacity: 0; transform: scale(1.25) translateY(30px); } to { opacity: 1; transform: none; } }
+/* =========================================================
+   PERBAIKAN HP — rapi & mulus, semua efek tetap ada
+   ========================================================= */
+
+/* 1. halaman tidak bisa melebar / geser ke samping */
+html, body { max-width: 100%; overflow-x: hidden; }
+@supports (overflow: clip) {
+  html, body { overflow-x: clip; }
+  .hero { overflow-x: clip; }
+}
+
+/* 2. saat sertifikat dibuka, halaman di belakang tidak ikut ter-scroll */
+html.modal-open, html.modal-open body { overflow: hidden; }
+.modal-backdrop { overscroll-behavior: contain; touch-action: none; }
+
+@media (hover: none), (pointer: coarse) {
+  * { -webkit-tap-highlight-color: transparent; }
+  a, button, [role="button"] { touch-action: manipulation; }
+
+  /* 3. kartu ID: usap atas/bawah = scroll, tarik ke samping = mainkan kartu */
+  .id-card { touch-action: pan-y; }
+
+  /* 4. animasi dibuat mulus lagi (sebelumnya patah-patah karena steps) */
+  .hero h1 .gradient-text,
+  .section-title .gradient-text,
+  .idcard-copy .gradient-text,
+  .sub-heading .gradient-text,
+  .title-wrap:after,
+  footer:before { animation-timing-function: linear; }
+  .tilt-card > i, .hint-pill { animation-timing-function: ease-in-out; }
+  .card.glass:before { animation-timing-function: steps(168); }
+
+  /* 5. marquee tidak "nyangkut" berhenti setelah disentuh */
+  .marquee:hover .marquee-row { animation-play-state: running; }
+  .marquee.paused .marquee-row { animation-play-state: paused !important; }
+}
+
+@media (max-width: 768px) {
+  /* tinggi canvas bintang stabil walau address bar naik-turun */
+  #starCanvas { height: 100vh; height: 100lvh; }
+
+  /* label role tetap 1 baris, halaman tidak loncat saat mengetik */
+  #typedRole { white-space: nowrap; font-size: clamp(.7rem, 3.3vw, .85rem) !important; }
+
+  /* tombol hero sama lebar */
+  .hero-grid > div:first-child { min-width: 0; }
+  .hero-grid .btn-gacor, .hero-grid a.glass { flex: 1; text-align: center; }
+
+  /* info bawah "Profil Singkat" */
+  .about-grid-custom > .card > div:nth-child(2) { flex-direction: column; gap: 6px; }
+
+  /* kaki kartu sertifikat sejajar rapi */
+  .cert-foot { row-gap: 14px; }
+  .cert-link {
+    width: 100%; margin-left: 0; justify-content: center; padding: 11px;
+    border-radius: 12px; border: 1px solid rgba(212, 175, 55, .35); background: rgba(212, 175, 55, .07);
+  }
+
+  /* kartu kontak */
+  #contact .card { padding: 32px 20px !important; }
+  .btn-instagram { padding: 15px 16px; font-size: .98rem; white-space: nowrap; }
+
+  /* gambar lightbox pas dengan layar HP */
+  .lb-stage img { max-height: calc(100vh - 190px); max-height: calc(100dvh - 190px); }
+
+  /* tombol ke atas tidak menutupi isi */
+  .to-top { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); width: 44px; height: 44px; }
+  footer { padding: 32px 20px 76px; }
+}
