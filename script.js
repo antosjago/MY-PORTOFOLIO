@@ -175,7 +175,7 @@ document.getElementById("lbImg").addEventListener("load", (e) => uprightCert(e.t
     g.fillRect(0, 0, 48, 48);
   })();
 
-  const minFrame = lite ? (isSmall ? 50 : 33) : (isSmall ? 40 : 22); // ±25fps di HP, ±45fps di PC: gerak bintang lambat, tidak terlihat bedanya
+  const minFrame = lite ? (isSmall ? 50 : 33) : (isSmall ? 33 : 22); // HP ±30fps (irama rata, tidak tersendat), PC ±45fps
   let starsRaf = 0, starsLast = 0, starsOn = false;
   function animateStars(now) {
     starsRaf = 0;
@@ -404,7 +404,8 @@ document.getElementById("lbImg").addEventListener("load", (e) => uprightCert(e.t
 
   /* ---------- tilt card ---------- */
   doc.querySelectorAll(".section").forEach((t) => {
-    t.querySelectorAll(".card").forEach((i, s) => i.style.setProperty("--d", s));
+    // di HP kartu muncul begitu masuk layar (tanpa antre lama sampai layar kosong)
+    t.querySelectorAll(".card").forEach((i, s) => i.style.setProperty("--d", isTouch ? s % 2 : s));
   });
   doc.querySelectorAll(".tilt-card").forEach((t) => {
     const i = parseFloat(t.dataset.tilt || 8), s = doc.createElement("div");
@@ -503,22 +504,6 @@ document.getElementById("lbImg").addEventListener("load", (e) => uprightCert(e.t
       const g = l.x - o.x, w = l.y - o.y, S = Math.hypot(g, w) || 1e-4, M = (S - m) / S, y = o.pin ? 0 : 1, T = l.pin ? 0 : 1, B = y + T;
       B && (o.x += g * M * (y / B), o.y += w * M * (y / B), l.x -= g * M * (T / B), l.y -= w * M * (T / B));
     }
-    // tali tidak boleh melipat: titik berselang satu dijaga tetap berjauhan
-    for (let e = 0; e < c - 1; e++) {
-      const o = d[e], l = d[e + 2], g = l.x - o.x, w = l.y - o.y, S = Math.hypot(g, w) || 1e-4, min = r * 1.8;
-      if (S < min) {
-        const M = (min - S) / S / (o.pin ? 1 : 2);
-        o.pin || (o.x -= g * M, o.y -= w * M), l.x += g * M, l.y += w * M;
-      }
-    }
-    // tali tidak boleh melar: kartu ikut ditarik balik kalau ditarik terlalu jauh
-    for (let e = 1; e <= c; e++) {
-      const o = d[e - 1], l = d[e], g = l.x - o.x, w = l.y - o.y, S = Math.hypot(g, w);
-      if (S > r * 1.03) {
-        const M = 1 - (r * 1.03) / S, mx = g * M, my = w * M;
-        for (const m of e < c ? [l] : [l, ...O()]) m.x -= mx, m.y -= my;
-      }
-    }
     for (const e of d) if (!e.pin) {
       if (e.x < 6) {
         const o = e.x - e.px;
@@ -537,10 +522,7 @@ document.getElementById("lbImg").addEventListener("load", (e) => uprightCert(e.t
   }
   function Z() {
     n.setTransform(b, 0, 0, b, 0, 0), n.clearRect(0, 0, p, f);
-    // ujung tali selalu digambar masuk ke klip kartu
-    const cn = O(), cx = (cn[0].x + cn[1].x + cn[2].x + cn[3].x) / 4, cy = (cn[0].y + cn[1].y + cn[2].y + cn[3].y) / 4;
-    const an = Math.atan2(cn[1].y - cn[0].y, cn[1].x - cn[0].x), up = (a / 2) * Math.cos(A * 0.01745) + 12;
-    const e = d.slice(0, c), o = () => {
+    const e = d.slice(0, c + 1), o = () => {
       n.beginPath(), n.moveTo(e[0].x, e[0].y);
       for (let w = 1; w < e.length - 1; w++) {
         const S = (e[w].x + e[w + 1].x) / 2, M = (e[w].y + e[w + 1].y) / 2;
@@ -548,7 +530,6 @@ document.getElementById("lbImg").addEventListener("load", (e) => uprightCert(e.t
       }
       n.lineTo(e[e.length - 1].x, e[e.length - 1].y);
     };
-    e.push({ x: cx + Math.sin(an) * up, y: cy - Math.cos(an) * up });
     n.lineCap = "round", n.lineJoin = "round";
     const l = e[0], m = n.createRadialGradient(l.x, l.y, 2, l.x, l.y, 40);
     m.addColorStop(0, "rgba(212,175,55,0.35)"), m.addColorStop(1, "rgba(212,175,55,0)"), n.fillStyle = m, n.beginPath(), n.arc(l.x, l.y, 40, 0, 7), n.fill(), n.save(), n.translate(5, 9), o(), n.strokeStyle = "rgba(0,0,0,0.35)", n.lineWidth = 17, n.stroke(), n.restore(), o(), n.strokeStyle = "#3a2c08", n.lineWidth = 17, n.stroke(), o(), n.strokeStyle = "#d4af37", n.lineWidth = 13, n.stroke(), o(), n.strokeStyle = "rgba(255,255,255,0.55)", n.lineWidth = 2, n.setLineDash([9, 8]), n.stroke(), n.setLineDash([]), o(), n.strokeStyle = "rgba(6,6,6,0.28)", n.lineWidth = 3, n.translate(0, 0), n.stroke();
@@ -596,12 +577,13 @@ document.getElementById("lbImg").addEventListener("load", (e) => uprightCert(e.t
   const U = (e) => {
     if (!L) return;
     const o = Y, l = L.onLink;
-    if (Y = false, $ = null, L = null, s.classList.remove("dragging"), !o && !l) {
+    // pointercancel = jari dipakai untuk scroll, jangan dihitung sebagai ketukan
+    if (Y = false, $ = null, L = null, s.classList.remove("dragging"), !o && !l && e.type !== "pointercancel") {
       const m = performance.now();
       m - F < 350 ? (s.classList.toggle("flipped"), F = 0) : F = m;
     }
   };
-  window.addEventListener("pointerup", U), window.addEventListener("pointercancel", U), window.addEventListener("touchend", U), window.addEventListener("touchcancel", U), window.addEventListener("blur", U), new IntersectionObserver((e) => {
+  window.addEventListener("pointerup", U), window.addEventListener("pointercancel", U), new IntersectionObserver((e) => {
     X = e[0].isIntersecting, X && (D = performance.now(), N = 0, _jr || (_jr = true, requestAnimationFrame(J))), X && !H && Q();
   }, { threshold: 0.15 }).observe(t);
   document.addEventListener("fxpause", (ev) => { if (!ev.detail && X && !_jr) { _jr = true; D = performance.now(); N = 0; requestAnimationFrame(J); } });
